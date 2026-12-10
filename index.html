@@ -1,0 +1,1855 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>የልጆች መጫወቻ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --font:"Noto Sans Ethiopic","Nyala","Ebrima","Abyssinica SIL","Segoe UI","Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#0f172a;font-family:var(--font);color:#1e293b;
+  user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;cursor:pointer;border:none;color:inherit}
+button:disabled{opacity:.6;cursor:default}
+.hidden{display:none!important}
+.screen{position:fixed;inset:0;display:none;overflow:hidden}
+.screen.active{display:block}
+
+/* ---------- Shared UI ---------- */
+.hud{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;
+  gap:1.5vmin;padding:1.8vmin 2vmin;pointer-events:none;z-index:5}
+.hud>*{pointer-events:auto}
+.hud-group{display:flex;gap:1.4vmin;align-items:center}
+.icon-btn{width:clamp(44px,8vmin,96px);height:clamp(44px,8vmin,96px);border-radius:50%;background:#fff;
+  font-size:clamp(22px,4.2vmin,50px);box-shadow:0 .6vmin 0 rgba(0,0,0,.22);display:grid;place-items:center;flex:0 0 auto}
+.icon-btn:active{transform:translateY(.4vmin);box-shadow:0 .2vmin 0 rgba(0,0,0,.22)}
+.pill{background:rgba(255,255,255,.94);border-radius:99px;padding:.7vmin 2.4vmin;font-size:clamp(18px,4.2vmin,54px);
+  font-weight:900;box-shadow:0 .6vmin 0 rgba(0,0,0,.15);white-space:nowrap;transition:transform .2s,background .2s}
+.pill.warn{background:#fee2e2;color:#dc2626;animation:pulse 1s infinite}
+.pill.on{background:#fef08a;transform:scale(1.08);box-shadow:0 0 0 .6vmin #f59e0b,0 .6vmin 0 rgba(0,0,0,.15)}
+.hud-title{font-size:clamp(18px,4.6vmin,60px);font-weight:900;color:#fff;text-shadow:0 .5vmin 0 rgba(0,0,0,.3);text-align:center;flex:1}
+@keyframes pulse{50%{transform:scale(1.08)}}
+
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.5);
+  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:20;padding:2vmin}
+.panel{background:#fff;border-radius:4vmin;padding:3vmin 4vmin;width:min(94vw,135vmin);max-height:94vh;overflow:auto;
+  box-shadow:0 2vmin 6vmin rgba(0,0,0,.35);text-align:center;animation:panelIn .35s cubic-bezier(.2,1.4,.4,1)}
+@keyframes panelIn{from{transform:scale(.85);opacity:0}}
+.panel h2{font-size:clamp(24px,6.2vmin,80px);font-weight:900;color:#7c3aed;line-height:1.2;margin-bottom:1vmin}
+.panel p.note{font-size:clamp(13px,2.7vmin,32px);color:#475569;font-weight:600;line-height:1.5}
+.opt-label{font-size:clamp(14px,3vmin,36px);font-weight:800;color:#64748b;margin:2vmin 0 1vmin}
+.chips{display:flex;flex-wrap:wrap;gap:1.3vmin;justify-content:center}
+.chip{font-size:clamp(14px,3.2vmin,40px);font-weight:800;padding:1vmin 2.6vmin;border-radius:99px;background:#f1f5f9;
+  color:#334155;border:.5vmin solid transparent;transition:transform .1s}
+.chip:hover{transform:translateY(-.3vmin)}
+.chip.active{background:#ede9fe;border-color:#7c3aed;color:#5b21b6}
+.btn{font-size:clamp(18px,4.4vmin,56px);font-weight:900;padding:1.4vmin 4.5vmin;border-radius:99px;color:#fff;
+  background:linear-gradient(135deg,#22c55e,#16a34a);box-shadow:0 .9vmin 0 #15803d;white-space:nowrap}
+.btn:active{transform:translateY(.6vmin);box-shadow:0 .3vmin 0 #15803d}
+.btn.blue{background:linear-gradient(135deg,#60a5fa,#2563eb);box-shadow:0 .9vmin 0 #1e40af}
+.btn.gray{background:#e2e8f0;color:#334155;box-shadow:0 .9vmin 0 #cbd5e1}
+.btn.small{font-size:clamp(14px,3vmin,36px);padding:1vmin 3vmin}
+.btn-row{display:flex;flex-wrap:wrap;gap:2.2vmin;justify-content:center;margin-top:3vmin}
+.result-emoji{font-size:clamp(50px,15vmin,190px);line-height:1.15}
+.result-big{font-size:clamp(30px,10vmin,130px);font-weight:900;color:#1e293b;line-height:1.2;word-break:break-word}
+.result-small{font-size:clamp(16px,3.8vmin,46px);font-weight:700;color:#64748b}
+.stars{font-size:clamp(36px,10vmin,130px);color:#f59e0b;letter-spacing:1vmin}
+textarea{width:100%;font-family:inherit;font-size:clamp(14px,3vmin,34px);border:.4vmin solid #cbd5e1;border-radius:2vmin;
+  padding:1.4vmin 2vmin;resize:vertical;line-height:1.5;user-select:text;-webkit-user-select:text}
+textarea:focus{outline:none;border-color:#7c3aed}
+.check{display:inline-flex;align-items:center;gap:1.2vmin;font-size:clamp(14px,3vmin,34px);font-weight:700;margin-top:1.5vmin;cursor:pointer}
+.check input{width:3.2vmin;height:3.2vmin;min-width:18px;min-height:18px}
+.err{color:#dc2626;font-weight:800;font-size:clamp(13px,2.8vmin,32px);min-height:1.4em;margin-top:1vmin}
+
+#toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-size:clamp(36px,11vmin,150px);font-weight:900;
+  color:#fff;text-shadow:0 .8vmin 0 rgba(0,0,0,.25),0 0 3vmin rgba(0,0,0,.3);-webkit-text-stroke:.3vmin rgba(0,0,0,.35);
+  pointer-events:none;opacity:0;z-index:60;white-space:nowrap;text-align:center;line-height:1.15}
+#toast .t-small{font-size:.45em}
+#toast.show{animation:toastAnim 1.2s ease forwards}
+@keyframes toastAnim{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}
+  15%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}
+  25%{transform:translate(-50%,-50%) scale(1)}
+  78%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  100%{opacity:0;transform:translate(-50%,-62%) scale(1)}}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:70}
+
+/* ---------- Menu ---------- */
+#menu{background:radial-gradient(circle at 15% 15%,#fff7ad 0,transparent 35%),radial-gradient(circle at 85% 85%,#ffd1f0 0,transparent 40%),
+  linear-gradient(135deg,#ffd6e8 0%,#c7e9ff 50%,#d9ffd6 100%)}
+#menu.active{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.6vmin;padding:3vmin}
+.menu-title{font-size:clamp(30px,8vmin,110px);font-weight:900;color:#7c3aed;line-height:1.1;text-align:center;
+  text-shadow:0 .6vmin 0 #fff,0 1.2vmin 2vmin rgba(124,58,237,.25)}
+.menu-sub{font-size:clamp(14px,3.2vmin,40px);color:#475569;font-weight:800}
+.menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3vmin;width:min(94vw,150vmin)}
+.game-card{position:relative;border-radius:4vmin;padding:2.6vmin 3vmin;display:flex;align-items:center;gap:2.6vmin;color:#fff;text-align:left;
+  box-shadow:0 1.2vmin 0 rgba(0,0,0,.18),0 2vmin 4vmin rgba(0,0,0,.15);transition:transform .15s}
+.game-card:hover,.game-card:focus-visible{transform:translateY(-.8vmin) scale(1.02);outline:none}
+.game-card:active{transform:translateY(.6vmin)}
+.gc-emoji{font-size:clamp(40px,13vmin,170px);line-height:1;filter:drop-shadow(0 .6vmin 0 rgba(0,0,0,.2));animation:bob 2.4s ease-in-out infinite}
+.game-card:nth-child(2) .gc-emoji{animation-delay:.3s}.game-card:nth-child(3) .gc-emoji{animation-delay:.6s}.game-card:nth-child(4) .gc-emoji{animation-delay:.9s}
+@keyframes bob{50%{transform:translateY(-1vmin) rotate(-4deg)}}
+.gc-name{font-size:clamp(20px,5.4vmin,70px);font-weight:900;line-height:1.15;text-shadow:0 .4vmin 0 rgba(0,0,0,.18)}
+.gc-desc{font-size:clamp(12px,2.6vmin,32px);opacity:.95;font-weight:700;margin-top:.6vmin;line-height:1.3}
+.gc-key{position:absolute;top:1.6vmin;right:1.8vmin;width:5vmin;height:5vmin;min-width:24px;min-height:24px;border-radius:50%;
+  background:rgba(255,255,255,.3);font-weight:900;font-size:clamp(12px,2.6vmin,30px);display:grid;place-items:center}
+.c-balloon{background:linear-gradient(135deg,#ff6b9d,#ff2d6b)}
+.c-wheel{background:linear-gradient(135deg,#ffb020,#ff6a00)}
+.c-memory{background:linear-gradient(135deg,#a78bfa,#6d28d9)}
+.c-dino{background:linear-gradient(135deg,#34d399,#047857)}
+.menu-tools{position:absolute;top:2vmin;right:2vmin;display:flex;gap:1.5vmin}
+.menu-foot{font-size:clamp(11px,2.2vmin,26px);color:#64748b;font-weight:700;text-align:center}
+.menu-foot kbd{background:#fff;border-radius:.8vmin;padding:.1vmin 1vmin;box-shadow:0 .3vmin 0 #cbd5e1;font-family:inherit}
+
+/* ---------- Balloon ---------- */
+#balloon{background:#7dd3fc}
+#bCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+.b-target{flex:1;display:flex;justify-content:center}
+.b-target .pill{font-size:clamp(16px,4.2vmin,54px);max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.b-target b{font-size:1.3em;color:#7c3aed}
+.dot{display:inline-block;width:.85em;height:.85em;border-radius:50%;vertical-align:-.08em;border:.3vmin solid rgba(0,0,0,.25)}
+.cam-row{display:flex;flex-wrap:wrap;gap:1.5vmin;align-items:center;justify-content:center;margin-top:1.4vmin}
+.cam-status{font-size:clamp(13px,2.8vmin,32px);font-weight:800}
+.cam-status.ok{color:#16a34a}.cam-status.no{color:#dc2626}
+
+/* ---------- Camera calibration ---------- */
+#calib{background:#0b1020;color:#fff}
+.corner{position:absolute;width:12vmin;height:12vmin;border-radius:50%;background:#facc15;color:#0b1020;font-size:7vmin;font-weight:900;
+  display:grid;place-items:center;border:1.2vmin solid #fff;box-shadow:0 0 4vmin #facc15;transition:background .2s}
+.corner.next{animation:pulse .9s infinite}
+.corner.done{background:#22c55e;box-shadow:0 0 4vmin #22c55e}
+.corner.c1{top:1vmin;left:1vmin}.corner.c2{top:1vmin;right:1vmin}.corner.c3{bottom:1vmin;right:1vmin}.corner.c4{bottom:1vmin;left:1vmin}
+.calib-panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(68vw,120vmin);max-height:86vh;overflow:auto;
+  background:#1e293b;border-radius:3vmin;padding:2.2vmin 2.6vmin;text-align:center}
+.calib-panel h2{font-size:clamp(20px,4.6vmin,56px);font-weight:900;color:#fde047}
+.calib-panel ol{text-align:left;font-size:clamp(11px,2.1vmin,26px);line-height:1.45;margin:.6vmin 0 .6vmin 4vmin;color:#cbd5e1;font-weight:600}
+.calib-panel .row{display:flex;gap:1.5vmin;justify-content:center;align-items:center;flex-wrap:wrap;margin:.8vmin 0;font-size:clamp(12px,2.5vmin,30px);font-weight:700}
+.calib-panel select{font-family:inherit;font-size:clamp(12px,2.4vmin,28px);padding:.6vmin 1.2vmin;border-radius:1vmin;max-width:60vw}
+.calib-panel input[type=range]{width:30vmin}
+#camPreview{display:block;margin:.6vmin auto;max-width:100%;max-height:33vh;width:auto;height:auto;background:#000;border-radius:1.5vmin;cursor:crosshair;border:.4vmin solid #334155}
+#camMsg{font-size:clamp(13px,2.6vmin,30px);font-weight:800;color:#fde047;min-height:1.5em}
+.calib-back{position:absolute;top:2vmin;left:50%;transform:translateX(-50%)}
+
+/* ---------- Wheel ---------- */
+#wheel{background:radial-gradient(circle at 50% 50%,#fff7d6 0,#ffd98a 45%,#ff9f43 100%)}
+.wheel-stage{position:absolute;top:12vmin;bottom:1vmin;left:0;right:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5vmin}
+.wheel-box{position:relative;flex:0 0 auto}
+.wheel-box canvas{width:100%;height:100%;display:block;border-radius:50%;filter:drop-shadow(0 2vmin 2.5vmin rgba(0,0,0,.3));cursor:pointer}
+.wheel-pointer{position:absolute;left:50%;top:-4%;width:11%;height:14%;transform:translateX(-50%);transform-origin:50% 15%;
+  filter:drop-shadow(0 .6vmin .6vmin rgba(0,0,0,.35));z-index:2}
+.wheel-pointer.tick{animation:ptrTick .12s ease-out}
+@keyframes ptrTick{40%{transform:translateX(-50%) rotate(-16deg)}}
+.wheel-hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:23%;height:23%;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#fff,#e2e8f0 70%);border:1vmin solid #1e293b;font-weight:900;color:#1e293b;
+  box-shadow:0 1vmin 2vmin rgba(0,0,0,.3);line-height:1.1}
+.wheel-hub:active{transform:translate(-50%,-50%) scale(.95)}
+.wheel-hint{font-size:clamp(12px,2.6vmin,30px);font-weight:800;color:#7c2d12;opacity:.8}
+
+/* ---------- Memory ---------- */
+#memory{background:linear-gradient(135deg,#c4b5fd,#93c5fd 60%,#a7f3d0)}
+.mem-board{position:absolute;top:12vmin;left:0;right:0;bottom:0;display:grid;justify-content:center;align-content:center;padding:1vmin}
+.mcard{width:var(--cs);height:var(--cs);perspective:1200px;background:none;padding:0}
+.mcard .inner{position:relative;width:100%;height:100%;transition:transform .45s;transform-style:preserve-3d}
+.mcard.flipped .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:calc(var(--cs)*.14);display:grid;place-items:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  box-shadow:0 .8vmin 0 rgba(0,0,0,.18)}
+.face.back{background:repeating-linear-gradient(45deg,rgba(255,255,255,.14) 0 1.2vmin,transparent 1.2vmin 2.4vmin),linear-gradient(135deg,#f472b6,#8b5cf6);
+  color:#fff;font-size:calc(var(--cs)*.38);font-weight:900;border:calc(var(--cs)*.045) solid #fff;text-shadow:0 .4vmin 0 rgba(0,0,0,.2)}
+.face.front{background:#fff;transform:rotateY(180deg);font-size:calc(var(--cs)*.58);border:calc(var(--cs)*.045) solid #fde68a;line-height:1}
+.mcard.matched .front{background:#dcfce7;border-color:#22c55e;animation:matchPop .5s}
+.mcard.matched.t0 .front{background:#fee2e2;border-color:#ef4444}
+.mcard.matched.t1 .front{background:#dbeafe;border-color:#3b82f6}
+.mcard:not(.flipped):hover .inner{transform:translateY(-.6vmin)}
+@keyframes matchPop{50%{transform:rotateY(180deg) scale(1.15)}}
+.mem-hud-mid{flex:1;display:flex;justify-content:center;gap:1.5vmin;flex-wrap:wrap}
+
+/* ---------- Dinosaur eggs ---------- */
+#dino{background:#7cc95a}
+#dCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer}
+</style>
+</head>
+<body>
+
+<!-- ================= MENU ================= -->
+<section class="screen active" id="menu">
+  <div class="menu-tools">
+    <button class="icon-btn" data-mute title="ድምፅ (M)">🔊</button>
+    <button class="icon-btn" data-fs title="ሙሉ ስክሪን (F)">⛶</button>
+  </div>
+  <div class="menu-title">🎈 የልጆች መጫወቻ 🎈</div>
+  <div class="menu-sub">ጨዋታ ይምረጡ 👇</div>
+  <div class="menu-grid">
+    <button class="game-card c-balloon" data-open="balloon"><span class="gc-key">1</span>
+      <span class="gc-emoji">🎈</span><span><div class="gc-name">ፊኛ ማፈንዳት</div><div class="gc-desc">በመንካት ወይም በኳስ ፊኛዎቹን አፈንዱ</div></span></button>
+    <button class="game-card c-dino" data-open="dino"><span class="gc-key">2</span>
+      <span class="gc-emoji">🦖</span><span><div class="gc-name">የዳይኖሰር እንቁላል</div><div class="gc-desc">እንቁላሉን ምቱ፤ ጫጩቱ ይፈለፈላል!</div></span></button>
+    <button class="game-card c-wheel" data-open="wheel"><span class="gc-key">3</span>
+      <span class="gc-emoji">🎡</span><span><div class="gc-name">የዕድል መሽከርከሪያ</div><div class="gc-desc">አሽከርክሩት፣ የወጣውን አድርጉ!</div></span></button>
+    <button class="game-card c-memory" data-open="memory"><span class="gc-key">4</span>
+      <span class="gc-emoji">🃏</span><span><div class="gc-name">ጥንዱን ፈልግ</div><div class="gc-desc">ተመሳሳይ ሥዕሎችን አግኙ</div></span></button>
+  </div>
+  <div class="menu-foot"><kbd>F</kbd> ሙሉ ስክሪን · <kbd>M</kbd> ድምፅ · <kbd>Esc</kbd> ዋና ገጽ · <kbd>1</kbd>–<kbd>4</kbd> ጨዋታ መምረጫ</div>
+</section>
+
+<!-- ================= BALLOON ================= -->
+<section class="screen" id="balloon">
+  <canvas id="bCanvas"></canvas>
+  <div class="hud">
+    <div class="hud-group"><button class="icon-btn" data-home title="ዋና ገጽ">🏠</button></div>
+    <div class="b-target"><div class="pill" id="bTarget"></div></div>
+    <div class="hud-group">
+      <div class="pill">⭐ <span id="bScore">0</span></div>
+      <div class="pill" id="bTimePill">⏱ <span id="bTime">1:00</span></div>
+      <button class="icon-btn" id="bPauseBtn" title="አቁም (Space)">⏸</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="bSetup">
+    <div class="panel">
+      <h2>🎈 ፊኛ ማፈንዳት</h2>
+      <div class="opt-label">ምን እንፈልግ?</div>
+      <div class="chips" id="bModeChips">
+        <button class="chip active" data-val="free">🎈 ሁሉንም</button>
+        <button class="chip" data-val="num">🔢 ቁጥር</button>
+        <button class="chip" data-val="am">ሀ ፊደል</button>
+        <button class="chip" data-val="en">🔤 ABC</button>
+        <button class="chip" data-val="color">🎨 ቀለም</button>
+      </div>
+      <div class="opt-label">ጊዜ</div>
+      <div class="chips" id="bTimeChips">
+        <button class="chip active" data-val="60">1 ደቂቃ</button>
+        <button class="chip" data-val="120">2 ደቂቃ</button>
+        <button class="chip" data-val="180">3 ደቂቃ</button>
+        <button class="chip" data-val="0">∞ ያለገደብ</button>
+      </div>
+      <div class="opt-label">ፍጥነት</div>
+      <div class="chips" id="bSpeedChips">
+        <button class="chip" data-val="slow">🐢 ቀስ</button>
+        <button class="chip active" data-val="mid">🐇 መካከለኛ</button>
+        <button class="chip" data-val="fast">🚀 ፈጣን</button>
+      </div>
+      <div class="opt-label">እንዴት ይጫወታሉ?</div>
+      <div class="chips" id="bInputChips">
+        <button class="chip active" data-val="touch">👆 በመንካት / በማውስ</button>
+        <button class="chip" data-val="camera">⚽ በኳስ (ካሜራ)</button>
+      </div>
+      <div class="cam-row hidden" id="bCamRow">
+        <span class="cam-status" id="bCamStatus"></span>
+        <button class="btn blue small" id="bCalibBtn">📷 ካሜራ አስተካክል</button>
+      </div>
+      <div class="btn-row"><button class="btn" id="bStart">▶ ጀምር</button></div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="bPaused">
+    <div class="panel">
+      <div class="result-emoji">⏸</div>
+      <div class="result-big">ቆሟል</div>
+      <div class="btn-row">
+        <button class="btn" id="bResume">▶ ቀጥል</button>
+        <button class="btn blue" id="bStop">⏹ ጨዋታውን ጨርስ</button>
+        <button class="btn gray" data-home>🏠 ዋና ገጽ</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="bEnd">
+    <div class="panel">
+      <h2>🎉 ጨዋታው አለቀ!</h2>
+      <div class="stars" id="bStars">⭐⭐⭐</div>
+      <div class="result-small" id="bEndLabel">ያፈነዳችሁት ፊኛ</div>
+      <div class="result-big" id="bEndScore">0</div>
+      <div class="btn-row">
+        <button class="btn" id="bAgain">🔁 እንደገና</button>
+        <button class="btn blue" id="bSettings">⚙️ ምርጫዎች</button>
+        <button class="btn gray" data-home>🏠 ዋና ገጽ</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CAMERA CALIBRATION ================= -->
+<section class="screen" id="calib">
+  <div class="corner c1">1</div><div class="corner c2">2</div><div class="corner c3">3</div><div class="corner c4">4</div>
+  <div class="calib-panel">
+    <h2>📷 ካሜራ ማስተካከያ</h2>
+    <ol>
+      <li>ካሜራውን (USB ካሜራ ወይም ስልክ) ከፕሮጀክተሩ አጠገብ አስቀምጡት፤ የበራውን ምስል (ግድግዳ ወይም ወለል) በሙሉ እንዲያይ አድርጉት።</li>
+      <li>ከታች ባለው ቪዲዮ ላይ በስክሪኑ ጥግ ያሉትን ቢጫ ክቦች <b>1 → 2 → 3 → 4</b> በቅደም ተከተል ጠቅ አድርጉ።</li>
+      <li>ኳስ ወርውሩ ወይም ርገጡ። በቪዲዮው ላይ ቀይ ምልክት ከታየ ዝግጁ ነው። ያለ ምክንያት ብዙ ቀይ ከታየ ስሜታዊነቱን ቀንሱ።</li>
+    </ol>
+    <div class="row">ካሜራ፦ <select id="camSelect"></select> <button class="btn blue small" id="camRetry">🔄 እንደገና ሞክር</button></div>
+    <canvas id="camPreview" width="640" height="480"></canvas>
+    <div id="camMsg"></div>
+    <div class="row">
+      <span>ስሜታዊነት 🔅 <input type="range" id="camSens" min="1" max="10" step="1"> 🔆</span>
+      <button class="btn gray small" id="camReset">🔄 ነጥቦቹን እንደገና</button>
+      <button class="btn small" id="camDone">✓ ተከናውኗል</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= WHEEL ================= -->
+<section class="screen" id="wheel">
+  <div class="hud">
+    <div class="hud-group"><button class="icon-btn" data-home title="ዋና ገጽ">🏠</button></div>
+    <div class="hud-title">🎡 የዕድል መሽከርከሪያ</div>
+    <div class="hud-group"><button class="icon-btn" id="wEditBtn" title="ዝርዝር አስተካክል">✏️</button></div>
+  </div>
+  <div class="wheel-stage" id="wStage">
+    <div class="wheel-box" id="wBox">
+      <canvas id="wCanvas"></canvas>
+      <svg class="wheel-pointer" id="wPointer" viewBox="0 0 100 120"><path d="M50 116 L12 26 Q50 -8 88 26 Z" fill="#ef4444" stroke="#fff" stroke-width="8" stroke-linejoin="round"/><circle cx="50" cy="32" r="10" fill="#fff"/></svg>
+      <button class="wheel-hub" id="wSpin">አሽከርክር</button>
+    </div>
+    <div class="wheel-hint">መሃሉን ወይም <b>Space</b> ይጫኑ</div>
+  </div>
+
+  <div class="overlay hidden" id="wResult">
+    <div class="panel">
+      <div class="result-small">🎉 የወጣው፦</div>
+      <div class="result-big" id="wResultText"></div>
+      <div class="btn-row"><button class="btn" id="wOk">እሺ 👍</button></div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="wEdit">
+    <div class="panel">
+      <h2>✏️ ዝርዝሩን አስተካክሉ</h2>
+      <p class="note">በእያንዳንዱ መስመር አንድ ስም ወይም ተግባር ይጻፉ (ቢያንስ 2)። የልጆቹን ስም መጻፍም ይቻላል።</p>
+      <textarea id="wText" rows="8"></textarea>
+      <label class="check"><input type="checkbox" id="wRemove"> የወጣውን ከዝርዝሩ አስወግድ</label>
+      <div class="err" id="wErr"></div>
+      <div class="btn-row">
+        <button class="btn gray small" id="wDefault">↩ ነባሩን መልስ</button>
+        <button class="btn gray small" id="wCancel">ዝጋ</button>
+        <button class="btn small" id="wSave">💾 አስቀምጥ</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= MEMORY ================= -->
+<section class="screen" id="memory">
+  <div class="hud">
+    <div class="hud-group"><button class="icon-btn" data-home title="ዋና ገጽ">🏠</button></div>
+    <div class="mem-hud-mid" id="mHud"></div>
+    <div class="hud-group"><button class="icon-btn" id="mRestart" title="አዲስ ጨዋታ">🔁</button></div>
+  </div>
+  <div class="mem-board" id="mBoard"></div>
+
+  <div class="overlay" id="mSetup">
+    <div class="panel">
+      <h2>🃏 ጥንዱን ፈልግ</h2>
+      <p class="note">ካርዶቹን ገልብጡ፤ ሁለት ተመሳሳይ ሥዕሎችን አግኙ። ልጆቹ የካርዱን ቁጥር ሲናገሩ መምህሩ ጠቅ ያደርጋል።</p>
+      <div class="opt-label">ደረጃ</div>
+      <div class="chips" id="mLevelChips">
+        <button class="chip active" data-val="6">😊 ቀላል · 6 ጥንድ</button>
+        <button class="chip" data-val="8">🙂 መካከለኛ · 8 ጥንድ</button>
+        <button class="chip" data-val="12">😎 ከባድ · 12 ጥንድ</button>
+      </div>
+      <div class="opt-label">ሥዕሎች</div>
+      <div class="chips" id="mThemeChips">
+        <button class="chip active" data-val="animals">🐶 እንስሳት</button>
+        <button class="chip" data-val="food">🍎 ፍራፍሬና አትክልት</button>
+        <button class="chip" data-val="vehicles">🚗 ተሽከርካሪዎች</button>
+        <button class="chip" data-val="mix">🎲 ቅልቅል</button>
+      </div>
+      <div class="opt-label">ተጫዋቾች</div>
+      <div class="chips" id="mPlayerChips">
+        <button class="chip active" data-val="1">👤 አንድ ቡድን</button>
+        <button class="chip" data-val="2">👥 ሁለት ቡድን</button>
+      </div>
+      <div class="btn-row"><button class="btn" id="mStart">▶ ጀምር</button></div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="mEnd">
+    <div class="panel">
+      <div class="result-emoji" id="mEndEmoji">🏆</div>
+      <div class="result-big" id="mEndTitle"></div>
+      <div class="result-small" id="mEndSub"></div>
+      <div class="btn-row">
+        <button class="btn" id="mAgain">🔁 እንደገና</button>
+        <button class="btn blue" id="mSettings">⚙️ ምርጫዎች</button>
+        <button class="btn gray" data-home>🏠 ዋና ገጽ</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DINOSAUR EGGS ================= -->
+<section class="screen" id="dino">
+  <canvas id="dCanvas"></canvas>
+  <div class="hud">
+    <div class="hud-group"><button class="icon-btn" data-home title="ዋና ገጽ">🏠</button></div>
+    <div class="b-target"><div class="pill">🥚 እንቁላሎቹን ምቱ!</div></div>
+    <div class="hud-group">
+      <div class="pill">🦕 <span id="dScore">0</span></div>
+      <div class="pill" id="dTimePill">⏱ <span id="dTime">2:00</span></div>
+      <button class="icon-btn" id="dPauseBtn" title="አቁም (Space)">⏸</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="dSetup">
+    <div class="panel">
+      <h2>🦖 የዳይኖሰር እንቁላል</h2>
+      <p class="note">እንቁላሎቹን ምቱ ወይም ርገጡ — ሲሰበሩ የዳይኖሰር ጫጩት ይፈለፈላል፤ ጫጩቶቹም በጫካው ውስጥ ይንሸራሸራሉ! 🌴</p>
+      <div class="opt-label">ስንት እንቁላል?</div>
+      <div class="chips" id="dCountChips">
+        <button class="chip" data-val="3">3 · በጣም ትልቅ</button>
+        <button class="chip active" data-val="5">5 · ትልቅ</button>
+        <button class="chip" data-val="7">7</button>
+      </div>
+      <div class="opt-label">ስንት ጊዜ ሲመታ ይፈለፈላል?</div>
+      <div class="chips" id="dHitChips">
+        <button class="chip" data-val="1">1 ጊዜ</button>
+        <button class="chip active" data-val="2">2 ጊዜ</button>
+        <button class="chip" data-val="3">3 ጊዜ</button>
+      </div>
+      <div class="opt-label">ጊዜ</div>
+      <div class="chips" id="dTimeChips">
+        <button class="chip" data-val="60">1 ደቂቃ</button>
+        <button class="chip active" data-val="120">2 ደቂቃ</button>
+        <button class="chip" data-val="180">3 ደቂቃ</button>
+        <button class="chip" data-val="0">∞ ያለገደብ</button>
+      </div>
+      <div class="opt-label">እንዴት ይጫወታሉ?</div>
+      <div class="chips" id="dInputChips">
+        <button class="chip active" data-val="touch">👆 በመንካት / በማውስ</button>
+        <button class="chip" data-val="camera">⚽ በኳስ ወይም በእግር (ካሜራ)</button>
+      </div>
+      <div class="cam-row hidden" id="dCamRow">
+        <span class="cam-status" id="dCamStatus"></span>
+        <button class="btn blue small" id="dCalibBtn">📷 ካሜራ አስተካክል</button>
+      </div>
+      <div class="btn-row"><button class="btn" id="dStart">▶ ጀምር</button></div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="dPaused">
+    <div class="panel">
+      <div class="result-emoji">⏸</div>
+      <div class="result-big">ቆሟል</div>
+      <div class="btn-row">
+        <button class="btn" id="dResume">▶ ቀጥል</button>
+        <button class="btn blue" id="dStop">⏹ ጨዋታውን ጨርስ</button>
+        <button class="btn gray" data-home>🏠 ዋና ገጽ</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="dEnd">
+    <div class="panel">
+      <h2>🎉 ጨዋታው አለቀ!</h2>
+      <div class="stars" id="dStars">⭐⭐⭐</div>
+      <div class="result-small">የተፈለፈሉ የዳይኖሰር ጫጩቶች</div>
+      <div class="result-big">🦖 <span id="dEndScore">0</span></div>
+      <div class="btn-row">
+        <button class="btn" id="dAgain">🔁 እንደገና</button>
+        <button class="btn blue" id="dSettings">⚙️ ምርጫዎች</button>
+        <button class="btn gray" data-home>🏠 ዋና ገጽ</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="toast"></div>
+<canvas id="fx"></canvas>
+
+<script>
+'use strict';
+/* =========================================================
+   Helpers
+   ========================================================= */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const FONT = '"Noto Sans Ethiopic","Nyala","Ebrima","Abyssinica SIL","Segoe UI","Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = s => s < 0 ? '0:00' : Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('kidsgames:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('kidsgames:' + k, JSON.stringify(v)); } catch (e) { } }
+};
+function chipGroup(el, onChange) {
+  el.addEventListener('click', e => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    $$('.chip', el).forEach(c => c.classList.toggle('active', c === b));
+    Sound.init(); Sound.tick();
+    if (onChange) onChange(b.dataset.val);
+  });
+}
+const chipVal = el => ($('.chip.active', el) || $('.chip', el)).dataset.val;
+const show = (el, on = true) => el.classList.toggle('hidden', !on);
+const isShown = el => !el.classList.contains('hidden');
+
+/* =========================================================
+   Sound (Web Audio — no files needed)
+   ========================================================= */
+const Sound = {
+  ctx: null, master: null, muted: !!store.get('muted', false),
+  init() {
+    try {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+        this.ctx = new AC(); this.master = this.ctx.createGain(); this.master.gain.value = 0.9; this.master.connect(this.ctx.destination);
+      }
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+    } catch (e) { }
+  },
+  tone(f, d, type = 'sine', v = 0.25, delay = 0, f2 = null) {
+    if (this.muted || !this.ctx) return;
+    const t = this.ctx.currentTime + delay, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + d + 0.05);
+  },
+  noise(d, v = 0.5, freq = 1500) {
+    if (this.muted || !this.ctx) return;
+    const c = this.ctx, len = Math.floor(c.sampleRate * d), buf = c.createBuffer(1, len, c.sampleRate), data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5);
+    const s = c.createBufferSource(); s.buffer = buf;
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 0.7;
+    const g = c.createGain(); g.gain.value = v; s.connect(f); f.connect(g); g.connect(this.master); s.start();
+  },
+  pop() { this.noise(0.16, 1.2, 1200 + Math.random() * 900); this.tone(500 + Math.random() * 250, 0.09, 'triangle', 0.18, 0, 140); },
+  good() { [660, 830, 990, 1320].forEach((f, i) => this.tone(f, 0.18, 'triangle', 0.17, i * 0.07)); },
+  bad() { this.tone(230, 0.16, 'square', 0.09, 0, 160); this.tone(170, 0.24, 'square', 0.09, 0.13, 110); },
+  tick() { this.tone(1500, 0.035, 'square', 0.06); },
+  flip() { this.tone(480, 0.08, 'sine', 0.16, 0, 900); },
+  chime() { [784, 988, 1175].forEach((f, i) => this.tone(f, 0.28, 'sine', 0.17, i * 0.1)); },
+  crack() { this.noise(0.09, 1.1, 3200); this.tone(950, 0.05, 'square', 0.06, 0, 520); },
+  rawr(delay = 0) { this.tone(720, 0.36, 'sawtooth', 0.07, delay, 270); this.tone(1080, 0.3, 'square', 0.035, delay, 420); },
+  hatch() { this.noise(0.2, 1.2, 2400); [523, 784, 1047].forEach((f, i) => this.tone(f, 0.16, 'triangle', 0.17, 0.05 + i * 0.07)); this.rawr(0.32); },
+  win() {
+    const n = [523, 659, 784, 1047, 784, 1047, 1319];
+    n.forEach((f, i) => this.tone(f, 0.22, 'triangle', 0.19, i * 0.11));
+    this.tone(1047, 0.7, 'sine', 0.14, n.length * 0.11); this.tone(1319, 0.7, 'sine', 0.1, n.length * 0.11);
+  }
+};
+function toggleMute() {
+  Sound.muted = !Sound.muted; store.set('muted', Sound.muted); updateMuteBtns();
+  if (!Sound.muted) { Sound.init(); Sound.tick(); }
+}
+function updateMuteBtns() { $$('[data-mute]').forEach(b => b.textContent = Sound.muted ? '🔇' : '🔊'); }
+
+/* =========================================================
+   Fullscreen, toast, confetti
+   ========================================================= */
+function enterFs() {
+  const d = document.documentElement;
+  if (document.fullscreenElement || document.webkitFullscreenElement) return;
+  try { const p = (d.requestFullscreen || d.webkitRequestFullscreen).call(d); if (p && p.catch) p.catch(() => { }); } catch (e) { }
+}
+function toggleFs() {
+  if (document.fullscreenElement || document.webkitFullscreenElement) {
+    try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { }
+  } else enterFs();
+}
+function toast(html, ms = 1200) {
+  const t = $('#toast'); t.innerHTML = html; t.style.animationDuration = ms + 'ms';
+  t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
+}
+const Confetti = (() => {
+  const cv = $('#fx'), ctx = cv.getContext('2d'); let ps = [], raf = 0;
+  const COLS = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#06b6d4', '#3b82f6', '#a855f7', '#ec4899', '#ffffff'];
+  function burst(n = 160) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(innerWidth * dpr)) { cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr); }
+    const W = cv.width, H = cv.height;
+    for (let i = 0; i < n; i++) {
+      const fromLeft = i % 2 === 0;
+      ps.push({
+        x: fromLeft ? -10 : W + 10, y: H * (0.55 + Math.random() * 0.4),
+        vx: (fromLeft ? 1 : -1) * (W * (0.25 + Math.random() * 0.55)), vy: -H * (0.7 + Math.random() * 0.8),
+        s: (7 + Math.random() * 9) * dpr, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 14,
+        c: pick(COLS), t: 0, life: 2.4 + Math.random() * 1.4
+      });
+    }
+    if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); }
+  }
+  let last = 0;
+  function loop(t) {
+    const dt = Math.min(0.05, (t - last) / 1000); last = t;
+    const W = cv.width, H = cv.height; ctx.clearRect(0, 0, W, H);
+    for (const p of ps) {
+      p.t += dt; p.vy += H * 1.1 * dt; p.vx *= 0.985; p.vy = Math.min(p.vy, H * 0.35);
+      p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+      ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, (p.life - p.t) / 0.5)); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * 0.66 * Math.abs(Math.cos(p.rot * 1.7)) + 1); ctx.restore();
+    }
+    ps = ps.filter(p => p.t < p.life && p.y < H + 50);
+    if (ps.length) raf = requestAnimationFrame(loop); else { raf = 0; ctx.clearRect(0, 0, W, H); }
+  }
+  return { burst };
+})();
+const PRAISE = ['ጎበዝ! 👏', 'በጣም ጥሩ! 🌟', 'አሪፍ! 🎉', 'ዋው! 🤩', 'ቀጥሉ! 💪'];
+
+/* =========================================================
+   Data
+   ========================================================= */
+const COLORS = [
+  { name: 'ቀይ', c: '#ef233c', l: '#ff8f9a', d: '#9e0f1f' },
+  { name: 'ሰማያዊ', c: '#2f6fed', l: '#94b8ff', d: '#163c96' },
+  { name: 'ቢጫ', c: '#ffd21f', l: '#fff4a8', d: '#c08f00' },
+  { name: 'አረንጓዴ', c: '#22b14c', l: '#93f0ac', d: '#0f6e2b' },
+  { name: 'ብርቱካናማ', c: '#ff7a1a', l: '#ffc493', d: '#b04600' },
+  { name: 'ሐምራዊ', c: '#8e44ec', l: '#d4acff', d: '#561d9e' },
+  { name: 'ሮዝ', c: '#ff4fa3', l: '#ffb6d8', d: '#ad125c' }
+];
+const NUMS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
+const AM_LETTERS = ['ሀ', 'ለ', 'መ', 'ረ', 'ሰ', 'ሸ', 'ቀ', 'በ', 'ተ', 'ቸ', 'ነ', 'ኘ', 'አ', 'ከ', 'ወ', 'ዘ', 'የ', 'ደ', 'ጀ', 'ገ', 'ጠ', 'ጨ', 'ፈ', 'ፐ'];
+const EN_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const DEFAULT_WHEEL = ['🐸 እንደ እንቁራሪት ዝለሉ', '🎤 ዘፈን ዝፈኑ', '💃 ጨፍሩ', '🦁 እንደ አንበሳ አግሱ', '🔢 ከ1 እስከ 10 ቁጠሩ', '👏 5 ጊዜ አጨብጭቡ', '🐦 እንደ ወፍ ብረሩ', '😂 ሳቁ'];
+const MEM_SETS = {
+  animals: [['🐶', 'ውሻ'], ['🐱', 'ድመት'], ['🦁', 'አንበሳ'], ['🐘', 'ዝሆን'], ['🐵', 'ዝንጀሮ'], ['🐸', 'እንቁራሪት'], ['🐔', 'ዶሮ'], ['🐮', 'ላም'], ['🐰', 'ጥንቸል'], ['🐻', 'ድብ'], ['🦒', 'ቀጭኔ'], ['🐢', 'ኤሊ'], ['🐟', 'ዓሣ'], ['🦋', 'ቢራቢሮ']],
+  food: [['🍎', 'ፖም'], ['🍌', 'ሙዝ'], ['🍉', 'ሐብሐብ'], ['🍇', 'ወይን'], ['🍓', 'እንጆሪ'], ['🍊', 'ብርቱካን'], ['🍍', 'አናናስ'], ['🥭', 'ማንጎ'], ['🍑', 'ኮክ'], ['🥕', 'ካሮት'], ['🍅', 'ቲማቲም'], ['🥑', 'አቮካዶ']],
+  vehicles: [['🚗', 'መኪና'], ['🚌', 'አውቶቡስ'], ['🚲', 'ብስክሌት'], ['✈️', 'አውሮፕላን'], ['🚂', 'ባቡር'], ['🚀', 'ሮኬት'], ['🚁', 'ሄሊኮፕተር'], ['⛵', 'ጀልባ'], ['🚜', 'ትራክተር'], ['🚑', 'አምቡላንስ'], ['🚒', 'የእሳት አደጋ መኪና'], ['🛵', 'ሞተር ሳይክል']]
+};
+MEM_SETS.mix = [...MEM_SETS.animals, ...MEM_SETS.food, ...MEM_SETS.vehicles];
+
+/* =========================================================
+   Camera (ball-hit detection by motion)
+   ========================================================= */
+function solveLinear(A, b) {
+  const n = b.length, M = A.map((r, i) => [...r, b[i]]);
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    if (Math.abs(M[p][c]) < 1e-12) return null;
+    [M[c], M[p]] = [M[p], M[c]];
+    for (let r = 0; r < n; r++) { if (r === c) continue; const f = M[r][c] / M[c][c]; for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; }
+  }
+  return M.map((r, i) => r[n] / r[i]);
+}
+function homography(src, dst) {
+  const A = [], b = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = src[i], [u, v] = dst[i];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u);
+    A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v);
+  }
+  const h = solveLinear(A, b); return h ? [...h, 1] : null;
+}
+function applyH(H, x, y) { const w = H[6] * x + H[7] * y + H[8]; return [(H[0] * x + H[1] * y + H[2]) / w, (H[3] * x + H[4] * y + H[5]) / w]; }
+
+const Cam = (() => {
+  const video = document.createElement('video'); video.muted = true; video.playsInline = true; video.setAttribute('playsinline', '');
+  const PW = 160; let PH = 120;
+  const pc = document.createElement('canvas'), pctx = pc.getContext('2d', { willReadFrequently: true });
+  const mc = document.createElement('canvas'), mctx = mc.getContext('2d');
+  let stream = null, gA = null, gB = null, mask = null, mimg = null, hasPrev = false, H = null, lastProc = 0, motion = 0;
+  let pts = store.get('camPts', null), src = store.get('camSrc', null), sens = store.get('camSens', 5), devId = store.get('camDev', '');
+  const SAMPLES = (() => { const s = [[0, 0]]; for (const rr of [0.4, 0.72]) for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + (rr > 0.5 ? Math.PI / 8 : 0); s.push([Math.cos(a) * rr, Math.sin(a) * rr]); } return s; })();
+
+  function setupBuffers() {
+    const vw = video.videoWidth || 640, vh = video.videoHeight || 480;
+    PH = Math.max(60, Math.round(PW * vh / vw)); pc.width = mc.width = PW; pc.height = mc.height = PH;
+    gA = new Uint8Array(PW * PH); gB = new Uint8Array(PW * PH); mask = new Uint8Array(PW * PH); mimg = mctx.createImageData(PW, PH);
+    hasPrev = false; computeH();
+  }
+  function computeH() { H = null; if (pts && src && pts.length === 4 && src.length === 4) H = homography(src, pts.map(p => [p[0] * PW, p[1] * PH])); }
+  async function start(id) {
+    stop();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { const e = new Error('no-media'); e.name = 'NoMedia'; throw e; }
+    const size = { width: { ideal: 640 }, height: { ideal: 480 } };
+    const tries = [];
+    if (id) tries.push({ ...size, deviceId: { exact: id } });
+    tries.push(size, true);
+    let err = null;
+    for (const v of tries) {
+      try { stream = await navigator.mediaDevices.getUserMedia({ video: v, audio: false }); err = null; break; }
+      catch (e) { err = e; if (/NotAllowed|PermissionDenied|Security/.test(e.name)) break; }
+    }
+    if (!stream) throw err || new Error('no-camera');
+    video.srcObject = stream;
+    try { await video.play(); } catch (e) { }
+    for (let i = 0; i < 50 && !video.videoWidth; i++) await new Promise(r => setTimeout(r, 50));
+    setupBuffers();
+    const tr = stream.getVideoTracks()[0], st = tr && tr.getSettings ? tr.getSettings() : {};
+    devId = st.deviceId || id || ''; store.set('camDev', devId);
+  }
+  function stop() { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null; hasPrev = false; }
+  async function devices() { try { return (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); } catch (e) { return []; } }
+  function process(now) {
+    if (!stream || video.readyState < 2 || !gA) return false;
+    if (now - lastProc < 28) return false; lastProc = now;
+    pctx.drawImage(video, 0, 0, PW, PH);
+    const d = pctx.getImageData(0, 0, PW, PH).data, n = PW * PH, cur = gA, prev = gB;
+    for (let i = 0, j = 0; i < n; i++, j += 4) cur[i] = (d[j] * 77 + d[j + 1] * 150 + d[j + 2] * 29) >> 8;
+    let cnt = 0;
+    if (hasPrev) {
+      const thr = Math.max(8, 72 - sens * 6);
+      for (let i = 0; i < n; i++) { const df = cur[i] - prev[i]; const m = (df > thr || df < -thr) ? 1 : 0; mask[i] = m; cnt += m; }
+    } else mask.fill(0);
+    motion = cnt / n; gA = prev; gB = cur; hasPrev = true; return true;
+  }
+  function hit(cx, cy, rx, ry) {
+    if (!H || !hasPrev) return 0; let h = 0, t = 0;
+    for (const [dx, dy] of SAMPLES) {
+      const p = applyH(H, cx + dx * rx, cy + dy * ry), u = Math.round(p[0]), v = Math.round(p[1]);
+      if (u < 0 || v < 0 || u >= PW || v >= PH) continue; t++; if (mask[v * PW + u]) h++;
+    }
+    return t >= 5 ? h / t : 0;
+  }
+  function drawPreview(cv) {
+    const ctx = cv.getContext('2d'), vw = video.videoWidth, vh = video.videoHeight;
+    if (!stream || !vw) {
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.fillStyle = '#94a3b8'; ctx.font = `700 ${cv.width / 22}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('📷 ካሜራ አልተከፈተም', cv.width / 2, cv.height / 2); return;
+    }
+    if (cv.width !== vw || cv.height !== vh) { cv.width = vw; cv.height = vh; }
+    ctx.drawImage(video, 0, 0, vw, vh);
+    if (hasPrev && mimg) {
+      const md = mimg.data;
+      for (let i = 0, j = 0; i < mask.length; i++, j += 4) { if (mask[i]) { md[j] = 255; md[j + 1] = 30; md[j + 2] = 30; md[j + 3] = 210; } else md[j + 3] = 0; }
+      mctx.putImageData(mimg, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(mc, 0, 0, vw, vh); ctx.imageSmoothingEnabled = true;
+    }
+    if (pts && pts.length) {
+      const P = pts.map(p => [p[0] * vw, p[1] * vh]), lw = Math.max(2, vw / 220);
+      if (P.length === 4) { ctx.beginPath(); P.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.strokeStyle = '#22c55e'; ctx.lineWidth = lw * 1.5; ctx.stroke(); }
+      P.forEach((p, i) => {
+        ctx.beginPath(); ctx.arc(p[0], p[1], vw / 40, 0, Math.PI * 2); ctx.fillStyle = '#22c55e'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = lw; ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.font = `900 ${vw / 32}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(i + 1, p[0], p[1]);
+      });
+    }
+  }
+  return {
+    start, stop, process, hit, drawPreview, devices,
+    resetPrev() { hasPrev = false; },
+    setSrc(a) { src = a; store.set('camSrc', a); },
+    setPoint(nx, ny) { if (!pts || pts.length >= 4) pts = []; pts.push([nx, ny]); if (pts.length === 4) { store.set('camPts', pts); computeH(); } else H = null; return pts.length; },
+    resetPoints() { pts = []; H = null; store.set('camPts', null); },
+    get pointCount() { return pts ? pts.length : 0; },
+    get hasCalib() { return !!(pts && pts.length === 4 && src); },
+    get running() { return !!stream; },
+    get ready() { return !!(stream && H); },
+    get motion() { return motion; },
+    get sens() { return sens; }, set sens(v) { sens = v; store.set('camSens', v); },
+    get devId() { return devId; }
+  };
+})();
+
+const Calib = (() => {
+  const cv = $('#camPreview'), sel = $('#camSelect'), msg = $('#camMsg'), sensEl = $('#camSens'); let raf = 0;
+  const corners = $$('#calib .corner');
+  function updateCorners() { const n = Cam.pointCount % 4 === 0 && Cam.hasCalib ? 4 : Cam.pointCount; corners.forEach((c, i) => { c.classList.toggle('done', i < n); c.classList.toggle('next', i === n); }); }
+  function instr() {
+    const n = Cam.pointCount;
+    if (Cam.hasCalib && n === 4) msg.textContent = '✓ ተስተካክሏል! ኳስ ወርውሩ ወይም ርገጡ — ቀይ ምልክት መታየት አለበት።';
+    else msg.textContent = `👉 በቪዲዮው ላይ ቁጥር ${n + 1} ክብን ጠቅ አድርጉ`;
+  }
+  function camError(e) {
+    const n = (e && e.name) || '';
+    let inFrame = false; try { inFrame = window.self !== window.top; } catch (x) { inFrame = true; }
+    if (inFrame) return '❌ ገጹ በሌላ መተግበሪያ (ቅድመ-እይታ) ውስጥ ስለተከፈተ ካሜራ አይፈቀድም። ፋይሉን አውርዳችሁ በቀጥታ በ Chrome ክፈቱት።';
+    if (n === 'NoMedia' || !window.isSecureContext) return '❌ ይህ ብሮውዘር/አከፋፈት ካሜራ አይፈቅድም። index.html ፋይሉን በቀጥታ በ Google Chrome ወይም Microsoft Edge ክፈቱት።';
+    if (/NotAllowed|PermissionDenied|Security/.test(n)) {
+      const android = /Android/i.test(navigator.userAgent), local = /^(file|content):$/.test(location.protocol);
+      let m = '❌ የካሜራ ፍቃድ ተከልክሏል። ';
+      m += android ? '① በስልኩ Settings → Apps → Chrome → Permissions → Camera ውስጥ "Allow" አድርጉ። '
+                   : '① በ Windows Settings → Privacy & security → Camera ውስጥ "Let apps access your camera" እና "Let desktop apps access your camera" መብራታቸውን አረጋግጡ። ';
+      m += '② በአድራሻ መስመሩ ግራ ያለውን 🔒/ⓘ ምልክት ተጭናችሁ Camera → Allow አድርጉና "🔄 እንደገና ሞክር" ይጫኑ። ';
+      if (local) m += '③ "Allow" የሚል ጥያቄ ጭራሽ ካልመጣ፣ ብሮውዘሩ በቀጥታ ለተከፈተ ፋይል ካሜራ አይፈቅድም ማለት ነው፤ ፋይሉን https ሊንክ ባለው ድረ-ገጽ (ለምሳሌ GitHub Pages) ላይ አስቀምጣችሁ በሊንኩ ክፈቱት።';
+      return m;
+    }
+    if (/NotFound|DevicesNotFound|Overconstrained/.test(n)) return '❌ ካሜራ አልተገኘም። ኮምፒውተሩ ካሜራ እንዳለው፣ USB ካሜራ ከሆነ ደግሞ በደንብ መሰካቱን አረጋግጡ፤ ከዚያ "🔄 እንደገና ሞክር" ይጫኑ።';
+    if (/NotReadable|TrackStart|Abort/.test(n)) return '❌ ካሜራው በሌላ ፕሮግራም (Zoom, Teams, Camera app, ሌላ የብሮውዘር ገጽ…) እየተጠቀመ ነው ወይም በ Windows ተዘግቷል። ያንን ፕሮግራም ዝጉና "🔄 እንደገና ሞክር" ይጫኑ።';
+    return '❌ ካሜራ መክፈት አልተቻለም (' + (n || 'Error') + ')። ኮምፒውተሩን እንደገና አስጀምራችሁ ሞክሩ።';
+  }
+  async function open(id) {
+    msg.textContent = '⏳ ካሜራ በመክፈት ላይ… (ብሮውዘሩ ፍቃድ ከጠየቀ "Allow" ይጫኑ)';
+    try { await Cam.start(id); instr(); await fillDevices(); }
+    catch (e) { msg.textContent = camError(e); try { console.warn('camera error:', e && e.name, e && e.message); } catch (x) { } }
+  }
+  async function fillDevices() {
+    const list = await Cam.devices();
+    sel.innerHTML = list.map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || ('ካሜራ ' + (i + 1)))}</option>`).join('');
+    if (Cam.devId) sel.value = Cam.devId;
+  }
+  function loop(t) { raf = requestAnimationFrame(loop); Cam.process(t); Cam.drawPreview(cv); }
+  function captureSrc() {
+    Cam.setSrc(corners.map(el => { const r = el.getBoundingClientRect(); return [(r.left + r.width / 2) / innerWidth, (r.top + r.height / 2) / innerHeight]; }));
+  }
+  cv.addEventListener('pointerdown', e => {
+    if (!Cam.running) return;
+    const r = cv.getBoundingClientRect();
+    if (Cam.pointCount === 0 || Cam.pointCount >= 4) captureSrc();
+    Cam.setPoint((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+    Sound.init(); Cam.pointCount === 4 ? Sound.good() : Sound.tick();
+    updateCorners(); instr();
+  });
+  sel.addEventListener('change', () => { Cam.resetPoints(); updateCorners(); open(sel.value); });
+  sensEl.addEventListener('input', () => { Cam.sens = +sensEl.value; });
+  $('#camReset').onclick = () => { Cam.resetPoints(); updateCorners(); instr(); };
+  $('#camRetry').onclick = () => open(sel.value || Cam.devId);
+  $('#camDone').onclick = () => App.show(Calib.ret || 'balloon');
+  return {
+    ret: 'balloon',
+    async enter() {
+      sensEl.value = Cam.sens; updateCorners(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+      if (!Cam.running) await open(Cam.devId); else { instr(); fillDevices(); }
+    },
+    leave() { cancelAnimationFrame(raf); raf = 0; },
+    key(e) { if (e.key === 'Escape') { App.show(Calib.ret || 'balloon'); return true; } }
+  };
+})();
+
+/* =========================================================
+   Game 1: Balloon pop
+   ========================================================= */
+const Balloon = (() => {
+  const cv = $('#bCanvas'), ctx = cv.getContext('2d');
+  const setupEl = $('#bSetup'), endEl = $('#bEnd'), pauseEl = $('#bPaused');
+  const gMode = $('#bModeChips'), gTime = $('#bTimeChips'), gSpeed = $('#bSpeedChips'), gInput = $('#bInputChips');
+  const POOLS = { num: NUMS, am: AM_LETTERS, en: EN_LETTERS };
+  const SPEED = { slow: { v: 1 / 9, every: 1.15, max: 7 }, mid: { v: 1 / 6.5, every: 0.85, max: 9 }, fast: { v: 1 / 4.6, every: 0.6, max: 11 } };
+  let W = 0, H = 0, dpr = 1, bg = null, state = 'off', raf = 0, last = 0, now = 0;
+  let balloons = [], parts = [];
+  let opts = { mode: 'free', time: 60, speed: 'mid', input: 'touch' };
+  let score = 0, pops = 0, timeLeft = 0, shownSec = -1, target = null, streak = 0, spawnAcc = 0, lastCamPop = 0;
+
+  function readOpts() { opts = { mode: chipVal(gMode), time: +chipVal(gTime), speed: chipVal(gSpeed), input: chipVal(gInput) }; }
+  const sp = () => SPEED[opts.speed] || SPEED.mid;
+
+  function resize() {
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = cv.width = Math.round(innerWidth * dpr); H = cv.height = Math.round(innerHeight * dpr); renderBg();
+  }
+  function cloud(g, x, y, s) {
+    g.fillStyle = 'rgba(255,255,255,.92)';
+    [[0, 0, 1], [1.1, -0.45, 1.2], [2.2, 0, 0.95], [1.1, 0.25, 1.05]].forEach(([dx, dy, r]) => { g.beginPath(); g.arc(x + dx * s, y + dy * s, r * s, 0, Math.PI * 2); g.fill(); });
+  }
+  function renderBg() {
+    bg = document.createElement('canvas'); bg.width = W; bg.height = H; const g = bg.getContext('2d'), m = Math.min(W, H);
+    const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#4fc3ff'); sky.addColorStop(0.65, '#b9e8ff'); sky.addColorStop(1, '#e9f9ff');
+    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    const sx = W * 0.9, sy = H * 0.2, sr = m * 0.075;
+    const glow = g.createRadialGradient(sx, sy, sr * 0.5, sx, sy, sr * 2.6); glow.addColorStop(0, 'rgba(255,236,120,.9)'); glow.addColorStop(1, 'rgba(255,236,120,0)');
+    g.fillStyle = glow; g.fillRect(sx - sr * 3, sy - sr * 3, sr * 6, sr * 6);
+    g.fillStyle = '#ffe14d'; g.beginPath(); g.arc(sx, sy, sr, 0, Math.PI * 2); g.fill();
+    [[0.08, 0.2, 1], [0.38, 0.12, 0.8], [0.62, 0.3, 1.1], [0.22, 0.48, 0.7], [0.74, 0.56, 0.85]].forEach(([x, y, s]) => cloud(g, W * x, H * y, m * 0.055 * s));
+    const hill = (base, amp, col, ph) => {
+      g.fillStyle = col; g.beginPath(); g.moveTo(0, H);
+      for (let x = 0; x <= W; x += W / 60) g.lineTo(x, H - base - Math.sin(x / W * Math.PI * 2.2 + ph) * amp);
+      g.lineTo(W, H); g.closePath(); g.fill();
+    };
+    hill(H * 0.09, H * 0.035, '#8be06a', 0.5); hill(H * 0.045, H * 0.025, '#5cc443', 2.2);
+  }
+
+  function isTarget(b) { if (opts.mode === 'free') return true; if (opts.mode === 'color') return b.cobj === target; return b.label === target; }
+  function spawn(decor, forceTarget) {
+    const m = Math.min(W, H), cam = opts.input === 'camera' && !decor;
+    const r = m * (0.068 + Math.random() * 0.02) * (cam ? 1.12 : 1);
+    let x = W / 2;
+    for (let k = 0; k < 10; k++) { x = r * 1.2 + Math.random() * Math.max(1, W - r * 2.4); if (!balloons.some(b => Math.abs(b.x - x) < r * 2.1 && b.y > H - r * 4)) break; }
+    let cobj = pick(COLORS), label = '';
+    if (!decor) {
+      const onScreen = target ? balloons.filter(isTarget).length : 0;
+      const hitT = forceTarget || Math.random() < (onScreen === 0 ? 0.7 : onScreen >= 2 ? 0.1 : 0.28);
+      if (opts.mode === 'color' && target) cobj = hitT ? target : pick(COLORS.filter(c => c !== target));
+      else if (POOLS[opts.mode] && target) label = hitT ? target : pick(POOLS[opts.mode].filter(v => v !== target));
+    }
+    const vy = H * sp().v * (cam ? 0.7 : 1) * (0.85 + Math.random() * 0.3) * (decor ? 0.55 : 1);
+    const b = { x, baseX: x, y: H + r * 1.3, r, cobj, label, vy, phase: Math.random() * Math.PI * 2, sway: r * (0.15 + Math.random() * 0.25), born: now, shake: 0, immune: 0 };
+    balloons.push(b); return b;
+  }
+  function drawBalloon(b, t) {
+    const r = b.r, rx = r * 0.86, ry = r; let x = b.x; const y = b.y;
+    if (b.shake > 0) x += Math.sin(t / 22) * r * 0.14 * (b.shake / 0.5);
+    ctx.save(); ctx.translate(x, y);
+    ctx.strokeStyle = 'rgba(70,70,70,.55)'; ctx.lineWidth = Math.max(1.5, r * 0.025);
+    ctx.beginPath(); ctx.moveTo(0, ry + r * 0.12); ctx.bezierCurveTo(-r * 0.25, ry + r * 0.6, r * 0.25, ry + r * 0.95, -r * 0.05, ry + r * 1.5); ctx.stroke();
+    ctx.fillStyle = b.cobj.d; ctx.beginPath(); ctx.moveTo(0, ry - r * 0.02); ctx.lineTo(-r * 0.1, ry + r * 0.15); ctx.lineTo(r * 0.1, ry + r * 0.15); ctx.closePath(); ctx.fill();
+    const g = ctx.createRadialGradient(-rx * 0.35, -ry * 0.4, r * 0.05, 0, 0, r * 1.1);
+    g.addColorStop(0, b.cobj.l); g.addColorStop(0.45, b.cobj.c); g.addColorStop(1, b.cobj.d);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.beginPath(); ctx.ellipse(-rx * 0.42, -ry * 0.42, rx * 0.16, ry * 0.26, -0.5, 0, Math.PI * 2); ctx.fill();
+    if (b.label) {
+      const fs = r * (b.label.length > 1 ? 0.8 : 1.0);
+      ctx.font = `900 ${fs}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+      ctx.lineWidth = r * 0.13; ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.strokeText(b.label, 0, r * 0.04);
+      ctx.fillStyle = '#fff'; ctx.fillText(b.label, 0, r * 0.04);
+    }
+    ctx.restore();
+  }
+
+  function popBalloon(b) {
+    const i = balloons.indexOf(b); if (i >= 0) balloons.splice(i, 1);
+    for (let k = 0; k < 18; k++) {
+      const a = Math.random() * Math.PI * 2, s = (0.4 + Math.random()) * b.r * 4;
+      parts.push({ k: 'f', x: b.x, y: b.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - b.r, t: 0, life: 0.7 + Math.random() * 0.4, c: Math.random() < 0.3 ? b.cobj.l : b.cobj.c, sz: b.r * (0.07 + Math.random() * 0.09), rot: Math.random() * 6, vr: (Math.random() - 0.5) * 12 });
+    }
+    parts.push({ k: 'ring', x: b.x, y: b.y, r: b.r, t: 0, life: 0.35, c: '#fff' });
+  }
+  function addText(x, y, s, c) { parts.push({ k: 'txt', x, y, s, c, t: 0, life: 1, sz: Math.min(W, H) * 0.065 }); }
+  function updateParts(dt) {
+    for (const p of parts) {
+      p.t += dt;
+      if (p.k === 'f') { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += H * 1.2 * dt; p.rot += p.vr * dt; }
+      else if (p.k === 'txt') p.y -= H * 0.08 * dt;
+    }
+    parts = parts.filter(p => p.t < p.life);
+  }
+  function drawParts() {
+    for (const p of parts) {
+      const a = Math.max(0, 1 - p.t / p.life); ctx.globalAlpha = a;
+      if (p.k === 'f') { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.c; ctx.fillRect(-p.sz, -p.sz * 0.6, p.sz * 2, p.sz * 1.2); ctx.restore(); }
+      else if (p.k === 'ring') { ctx.strokeStyle = p.c; ctx.lineWidth = p.r * 0.1 * a + 1; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 + (p.t / p.life) * 0.9), 0, Math.PI * 2); ctx.stroke(); }
+      else {
+        ctx.globalAlpha = Math.min(1, a * 1.6);
+        ctx.font = `900 ${p.sz}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+        ctx.lineWidth = p.sz * 0.16; ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.strokeText(p.s, p.x, p.y); ctx.fillStyle = p.c; ctx.fillText(p.s, p.x, p.y);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function targetHtml() {
+    const m = opts.mode;
+    if (m === 'free') return '🎈 የቻላችሁትን ያህል ፊኛ አፈንዱ!';
+    if (!target) return '';
+    if (m === 'color') return `<span class="dot" style="background:${target.c}"></span> <b style="color:${target.d}">${target.name}</b> ፊኛዎችን አፈንዱ!`;
+    if (m === 'num') return `ቁጥር <b>${target}</b> ያለበትን ፊኛ አፈንዱ!`;
+    return `ፊደል <b>${target}</b> ያለበትን ፊኛ አፈንዱ!`;
+  }
+  function newTarget(announce) {
+    const m = opts.mode;
+    if (m === 'free') target = null;
+    else if (m === 'color') target = pick(COLORS.filter(c => c !== target));
+    else target = pick(POOLS[m].filter(v => v !== target));
+    $('#bTarget').innerHTML = targetHtml();
+    if (m !== 'free' && announce) {
+      const big = m === 'color' ? `<span style="color:${target.c}">${target.name}</span>` : target;
+      toast(`<div class="t-small">ፈልጉ! 🔎</div>${big}`, 1800); Sound.chime();
+      spawn(false, true);
+    }
+  }
+  function updateHud() {
+    $('#bScore').textContent = score;
+    if (opts.time > 0) {
+      const s = Math.ceil(timeLeft);
+      if (s !== shownSec) {
+        shownSec = s; $('#bTime').textContent = fmt(s); $('#bTimePill').classList.toggle('warn', s <= 10 && state === 'play');
+        if (s <= 5 && s > 0 && state === 'play') Sound.tick();
+      }
+    } else { $('#bTime').textContent = '∞'; $('#bTimePill').classList.remove('warn'); }
+  }
+  function hitBalloon(b) {
+    Sound.init();
+    if (isTarget(b)) {
+      popBalloon(b); score++; pops++; Sound.pop();
+      if (opts.mode === 'free') {
+        addText(b.x, b.y, '+1', '#fff');
+        if (pops % 10 === 0) { toast(pick(PRAISE)); Sound.good(); Confetti.burst(70); }
+      } else {
+        Sound.good(); addText(b.x, b.y, pick(['ጎበዝ!', 'አሪፍ!', 'ትክክል!', 'ዋው!']), '#fff');
+        if (++streak >= 3) { streak = 0; setTimeout(() => { if (state === 'play') newTarget(true); }, 700); }
+      }
+      updateHud();
+    } else {
+      b.shake = 0.5; b.immune = now + 900; Sound.bad(); addText(b.x, b.y - b.r * 1.25, '✗', '#ef4444');
+    }
+  }
+  function camCheck(t) {
+    if (!Cam.process(t)) return;
+    if (Cam.motion > 0.3 || t - lastCamPop < 300) return;
+    let best = null, bf = 0;
+    for (const b of balloons) {
+      if (t - b.born < 600 || t < b.immune) continue;
+      const rx = b.r * 0.86, ry = b.r; if (b.y - ry < 0 || b.y + ry > H) continue;
+      const f = Cam.hit(b.x / W, b.y / H, rx / W, ry / H); if (f > bf) { bf = f; best = b; }
+    }
+    if (best && bf >= 0.3) { lastCamPop = t; hitBalloon(best); }
+  }
+
+  function frame(t) {
+    raf = requestAnimationFrame(frame); now = t;
+    const dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t;
+    if (state === 'play') {
+      if (opts.time > 0) { timeLeft -= dt; if (timeLeft <= 0) { timeLeft = 0; updateHud(); endGame(); } }
+      if (state === 'play') {
+        updateHud(); spawnAcc += dt; const s = sp();
+        if (spawnAcc >= s.every) { spawnAcc = 0; if (balloons.length < s.max) spawn(false); }
+        if (opts.input === 'camera') camCheck(t);
+      }
+    } else if (state === 'setup') {
+      spawnAcc += dt; if (spawnAcc > 1.3) { spawnAcc = 0; if (balloons.length < 6) spawn(true); }
+    }
+    if (state === 'play' || state === 'setup') {
+      for (const b of balloons) { b.y -= b.vy * dt; b.x = b.baseX + Math.sin(t / 1000 * 1.2 + b.phase) * b.sway; if (b.shake > 0) b.shake = Math.max(0, b.shake - dt); }
+      balloons = balloons.filter(b => b.y > -b.r * 3);
+    }
+    if (state !== 'paused') updateParts(dt);
+    ctx.drawImage(bg, 0, 0);
+    for (const b of balloons) drawBalloon(b, t);
+    drawParts();
+  }
+
+  async function start() {
+    readOpts(); Sound.init();
+    if (opts.input === 'camera') {
+      enterFs();
+      if (!Cam.hasCalib) { Calib.ret = 'balloon'; App.show('calib'); return; }
+      if (!Cam.running) { try { await Cam.start(Cam.devId); } catch (e) { Calib.ret = 'balloon'; App.show('calib'); return; } }
+      Cam.resetPrev();
+    }
+    balloons = []; parts = []; score = 0; pops = 0; streak = 0; spawnAcc = 0; timeLeft = opts.time; shownSec = -1; target = null; lastCamPop = 0;
+    show(setupEl, false); show(endEl, false); show(pauseEl, false);
+    state = 'play'; last = 0;
+    newTarget(true);
+    if (opts.mode === 'free') toast('🎈 ጀምሩ!', 1100);
+    for (let i = 0; i < 3; i++) { const b = spawn(false, i === 0 && opts.mode !== 'free'); b.y = H * (0.45 + i * 0.2); b.born = now - 1000; }
+    updateHud();
+  }
+  function endGame() {
+    if (state !== 'play' && state !== 'paused') return;
+    state = 'end'; show(pauseEl, false); $('#bTimePill').classList.remove('warn');
+    const rate = opts.time > 0 ? score / (opts.time / 60) : score / 2;
+    const stars = rate >= 18 ? 3 : rate >= 8 ? 2 : 1;
+    $('#bStars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+    $('#bEndScore').textContent = score;
+    $('#bEndLabel').textContent = opts.mode === 'free' ? 'ያፈነዳችሁት ፊኛ' : 'በትክክል ያፈነዳችሁት ፊኛ';
+    show(endEl, true); Sound.win(); Confetti.burst(220);
+  }
+  function togglePause() {
+    if (state === 'play') { state = 'paused'; show(pauseEl, true); }
+    else if (state === 'paused') { state = 'play'; show(pauseEl, false); last = 0; Cam.resetPrev(); }
+  }
+  function refreshInputUI() {
+    const cam = chipVal(gInput) === 'camera'; show($('#bCamRow'), cam);
+    const st = $('#bCamStatus');
+    st.textContent = Cam.hasCalib ? '📷 ካሜራ ተስተካክሏል ✓ (ካሜራው ከተንቀሳቀሰ እንደገና አስተካክሉ)' : '📷 መጀመሪያ ካሜራውን አስተካክሉ';
+    st.className = 'cam-status ' + (Cam.hasCalib ? 'ok' : 'no');
+  }
+
+  cv.addEventListener('pointerdown', e => {
+    if (state !== 'play') return;
+    const x = e.clientX * dpr, y = e.clientY * dpr;
+    for (let i = balloons.length - 1; i >= 0; i--) {
+      const b = balloons[i], dx = (x - b.x) / (b.r * 0.86 * 1.15), dy = (y - b.y) / (b.r * 1.15);
+      if (dx * dx + dy * dy <= 1) { if (now >= b.immune) hitBalloon(b); return; }
+    }
+  });
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+  chipGroup(gMode); chipGroup(gTime); chipGroup(gSpeed); chipGroup(gInput, refreshInputUI);
+  $('#bStart').onclick = start; $('#bAgain').onclick = start;
+  $('#bSettings').onclick = () => enter();
+  $('#bPauseBtn').onclick = togglePause; $('#bResume').onclick = togglePause;
+  $('#bStop').onclick = endGame;
+  $('#bCalibBtn').onclick = () => { enterFs(); Calib.ret = 'balloon'; App.show('calib'); };
+
+  function enter() {
+    resize(); readOpts(); state = 'setup'; balloons = []; parts = []; spawnAcc = 1;
+    show(setupEl, true); show(endEl, false); show(pauseEl, false);
+    $('#bScore').textContent = '0'; $('#bTime').textContent = +chipVal(gTime) ? fmt(+chipVal(gTime)) : '∞'; $('#bTimePill').classList.remove('warn');
+    $('#bTarget').innerHTML = '🎈 ፊኛ ማፈንዳት';
+    refreshInputUI(); last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+  }
+  return {
+    enter,
+    leave() { cancelAnimationFrame(raf); raf = 0; state = 'off'; },
+    resize() { resize(); },
+    key(e) {
+      const k = e.key;
+      if (k === ' ' || k === 'p' || k === 'P') { if (state === 'play' || state === 'paused') { togglePause(); return true; } }
+      if (k === 'Enter') { if (state === 'setup' || state === 'end') { start(); return true; } if (state === 'paused') { togglePause(); return true; } }
+      if (k === ' ' && (state === 'setup' || state === 'end')) { start(); return true; }
+    }
+  };
+})();
+
+/* =========================================================
+   Game 2: Spin wheel
+   ========================================================= */
+const Wheel = (() => {
+  const cv = $('#wCanvas'), ctx = cv.getContext('2d'), box = $('#wBox'), hub = $('#wSpin'), ptr = $('#wPointer');
+  const resEl = $('#wResult'), editEl = $('#wEdit');
+  const PAL = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#22d3ee', '#3b82f6', '#8b5cf6', '#ec4899'];
+  const DARK = new Set(['#facc15', '#22d3ee']);
+  let items = store.get('wheelItems', null) || DEFAULT_WHEEL.slice();
+  let removeWinner = !!store.get('wheelRemove', false);
+  let angle = 0, spinning = false, size = 0, lastIdx = -1, winner = -1, bulb = 0;
+
+  function resize() {
+    const st = $('#wStage').getBoundingClientRect();
+    const s = Math.floor(Math.max(220, Math.min(st.width * 0.94, st.height * 0.86)));
+    box.style.width = box.style.height = s + 'px';
+    const d = Math.min(2, window.devicePixelRatio || 1); cv.width = cv.height = Math.round(s * d); size = cv.width;
+    hub.style.fontSize = Math.max(12, s * 0.045) + 'px'; draw();
+  }
+  function segColor(i, n) { let c = i % PAL.length; if (n > 1 && i === n - 1 && c === 0) c = 3; return PAL[c]; }
+  function idxAt(a) { const n = items.length, seg = Math.PI * 2 / n; let r = (-a) % (Math.PI * 2); if (r < 0) r += Math.PI * 2; return Math.floor(r / seg) % n; }
+  function draw() {
+    if (!size) return;
+    const n = items.length, c = size / 2, R = c * 0.88;
+    ctx.clearRect(0, 0, size, size);
+    ctx.beginPath(); ctx.arc(c, c, c * 0.995, 0, Math.PI * 2); ctx.fillStyle = '#1e293b'; ctx.fill();
+    if (n < 1) {
+      ctx.beginPath(); ctx.arc(c, c, R, 0, Math.PI * 2); ctx.fillStyle = '#f1f5f9'; ctx.fill();
+      ctx.fillStyle = '#475569'; ctx.font = `900 ${R * 0.1}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('✏️ ዝርዝሩን ይሙሉ', c, c - R * 0.45);
+    } else {
+      const seg = Math.PI * 2 / n;
+      for (let i = 0; i < n; i++) {
+        const a0 = angle + i * seg - Math.PI / 2, col = segColor(i, n);
+        ctx.beginPath(); ctx.moveTo(c, c); ctx.arc(c, c, R, a0, a0 + seg); ctx.closePath();
+        ctx.fillStyle = col; ctx.fill();
+        if (i === winner && !spinning) { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fill(); }
+        ctx.lineWidth = Math.max(2, size * 0.005); ctx.strokeStyle = '#fff'; ctx.stroke();
+        ctx.save(); ctx.translate(c, c); ctx.rotate(a0 + seg / 2); ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+        let fs = Math.min(R * 0.12, R * 0.6 * seg * 0.75); const maxW = R * 0.7; let txt = items[i];
+        ctx.font = `900 ${fs}px ${FONT}`; let w = ctx.measureText(txt).width;
+        if (w > maxW) {
+          fs = Math.max(R * 0.045, fs * maxW / w * 0.94); ctx.font = `900 ${fs}px ${FONT}`; w = ctx.measureText(txt).width;
+          while (w > maxW && txt.length > 3) { txt = txt.replace(/…$/, '').slice(0, -1) + '…'; w = ctx.measureText(txt).width; }
+        }
+        const dark = DARK.has(col);
+        ctx.lineWidth = fs * 0.16; ctx.strokeStyle = dark ? 'rgba(255,255,255,.55)' : 'rgba(0,0,0,.35)'; ctx.strokeText(txt, R * 0.93, 0);
+        ctx.fillStyle = dark ? '#1e293b' : '#fff'; ctx.fillText(txt, R * 0.93, 0); ctx.restore();
+      }
+    }
+    const nb = 24, rr = R + (c - R) / 2;
+    for (let k = 0; k < nb; k++) {
+      const a = k / nb * Math.PI * 2;
+      ctx.beginPath(); ctx.arc(c + Math.cos(a) * rr, c + Math.sin(a) * rr, (c - R) * 0.27, 0, Math.PI * 2);
+      ctx.fillStyle = (k + bulb) % 2 ? '#fde047' : '#ffffff'; ctx.fill();
+    }
+  }
+  function spin() {
+    if (spinning || isShown(editEl)) return;
+    if (isShown(resEl)) { closeResult(); return; }
+    if (items.length < 2) { openEdit(); return; }
+    Sound.init(); spinning = true; winner = -1; hub.disabled = true;
+    const start = angle, extra = Math.PI * 2 * (5 + Math.random() * 3) + Math.random() * Math.PI * 2, dur = 5000 + Math.random() * 1500, t0 = performance.now();
+    lastIdx = idxAt(angle);
+    const step = t => {
+      const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 4);
+      angle = start + extra * e;
+      const idx = idxAt(angle);
+      if (idx !== lastIdx) { lastIdx = idx; Sound.tick(); ptr.classList.remove('tick'); void ptr.getBoundingClientRect(); ptr.classList.add('tick'); }
+      bulb = Math.floor(t / 140) % 2; draw();
+      if (p < 1) requestAnimationFrame(step); else finish();
+    };
+    requestAnimationFrame(step);
+  }
+  function finish() {
+    spinning = false; hub.disabled = false; angle %= Math.PI * 2; winner = idxAt(angle); bulb = 0; draw();
+    $('#wResultText').textContent = items[winner]; show(resEl, true);
+    if (App.cur === 'wheel') { Sound.win(); Confetti.burst(170); }
+  }
+  function closeResult() {
+    if (!isShown(resEl)) return; show(resEl, false);
+    if (removeWinner && winner >= 0 && items.length > 0) { items.splice(winner, 1); store.set('wheelItems', items); winner = -1; draw(); }
+  }
+  function openEdit() { if (spinning) return; show(resEl, false); $('#wText').value = items.join('\n'); $('#wRemove').checked = removeWinner; $('#wErr').textContent = ''; show(editEl, true); }
+  $('#wSave').onclick = () => {
+    const list = $('#wText').value.split('\n').map(s => s.trim()).filter(Boolean);
+    if (list.length < 2) { $('#wErr').textContent = 'ቢያንስ 2 መስመር ይጻፉ'; return; }
+    items = list; removeWinner = $('#wRemove').checked; store.set('wheelItems', items); store.set('wheelRemove', removeWinner);
+    winner = -1; show(editEl, false); draw();
+  };
+  $('#wDefault').onclick = () => { $('#wText').value = DEFAULT_WHEEL.join('\n'); };
+  $('#wCancel').onclick = () => show(editEl, false);
+  $('#wEditBtn').onclick = openEdit;
+  $('#wOk').onclick = closeResult;
+  hub.onclick = spin; cv.addEventListener('click', spin);
+  return {
+    enter() { show(resEl, false); show(editEl, false); requestAnimationFrame(resize); },
+    leave() { },
+    resize,
+    key(e) {
+      if (isShown(editEl)) { if (e.key === 'Escape') { show(editEl, false); return true; } return; }
+      if (e.key === ' ' || e.key === 'Enter') { if (isShown(resEl)) closeResult(); else spin(); return true; }
+    }
+  };
+})();
+
+/* =========================================================
+   Game 3: Memory (find the pair)
+   ========================================================= */
+const Memory = (() => {
+  const board = $('#mBoard'), setupEl = $('#mSetup'), endEl = $('#mEnd'), hud = $('#mHud');
+  const gLevel = $('#mLevelChips'), gTheme = $('#mThemeChips'), gPlayers = $('#mPlayerChips');
+  let opts = { pairs: 6, theme: 'animals', players: 1 };
+  let cards = [], first = null, second = null, lock = false, moves = 0, matched = 0, team = 0, scores = [0, 0], t0 = 0, timer = 0, playing = false;
+
+  function layout() {
+    const n = cards.length; if (!n) return;
+    const [cols, rows] = n <= 12 ? [4, 3] : n <= 16 ? [4, 4] : [6, 4];
+    const top = $('#memory .hud').getBoundingClientRect().height;
+    const aw = innerWidth * 0.96, ah = innerHeight - top - innerHeight * 0.03;
+    const gap = Math.min(aw, ah) * 0.022;
+    const s = Math.floor(Math.min((aw - gap * (cols - 1)) / cols, (ah - gap * (rows - 1)) / rows));
+    board.style.gridTemplateColumns = `repeat(${cols}, ${s}px)`; board.style.gap = gap + 'px'; board.style.setProperty('--cs', s + 'px');
+  }
+  function updateHud() {
+    if (opts.players === 2) {
+      hud.innerHTML = `<div class="pill ${team === 0 ? 'on' : ''}">🔴 ቡድን 1: ${scores[0]}</div><div class="pill ${team === 1 ? 'on' : ''}">🔵 ቡድን 2: ${scores[1]}</div>`;
+    } else {
+      const sec = playing ? Math.floor((performance.now() - t0) / 1000) : 0;
+      hud.innerHTML = `<div class="pill">👣 ሙከራ: ${moves}</div><div class="pill">⏱ ${fmt(sec)}</div>`;
+    }
+  }
+  function start() {
+    opts = { pairs: +chipVal(gLevel), theme: chipVal(gTheme), players: +chipVal(gPlayers) };
+    const set = shuffle(MEM_SETS[opts.theme].slice()).slice(0, opts.pairs);
+    cards = shuffle([...set, ...set].map(([e, name], i) => ({ e, name, i })));
+    first = second = null; lock = false; moves = 0; matched = 0; team = 0; scores = [0, 0];
+    board.innerHTML = cards.map((c, i) => `<button class="mcard" data-i="${i}"><div class="inner"><div class="face back">${i + 1}</div><div class="face front">${c.e}</div></div></button>`).join('');
+    $$('.mcard', board).forEach((el, i) => cards[i].el = el);
+    show(setupEl, false); show(endEl, false); layout();
+    playing = true; t0 = performance.now(); clearInterval(timer); timer = setInterval(updateHud, 1000); updateHud();
+    Sound.init(); toast(opts.players === 2 ? '🔴 የቡድን 1 ተራ' : 'ጀምሩ! 🃏', 1300);
+  }
+  function flip(card) {
+    if (!playing || lock || card.el.classList.contains('flipped')) return;
+    Sound.init(); Sound.flip(); card.el.classList.add('flipped');
+    if (!first) { first = card; return; }
+    second = card; moves++;
+    if (first.e === second.e) {
+      const cls = opts.players === 2 ? 't' + team : '';
+      [first, second].forEach(c => { c.el.classList.add('matched'); if (cls) c.el.classList.add(cls); });
+      scores[team]++; matched++; first = second = null;
+      setTimeout(() => { Sound.good(); }, 150);
+      toast(`${card.e} ${card.name}`, 1300);
+      if (matched === opts.pairs) setTimeout(finish, 900);
+    } else {
+      lock = true;
+      setTimeout(() => {
+        first.el.classList.remove('flipped'); second.el.classList.remove('flipped'); first = second = null; lock = false;
+        if (opts.players === 2) { team = 1 - team; toast(team === 0 ? '🔴 የቡድን 1 ተራ' : '🔵 የቡድን 2 ተራ', 1100); }
+        updateHud();
+      }, 1100);
+    }
+    updateHud();
+  }
+  function finish() {
+    playing = false; clearInterval(timer);
+    const sec = Math.floor((performance.now() - t0) / 1000);
+    if (opts.players === 2) {
+      const [a, b] = scores;
+      $('#mEndEmoji').textContent = a === b ? '🤝' : '🏆';
+      $('#mEndTitle').textContent = a === b ? 'አቻ ወጡ!' : (a > b ? '🔴 ቡድን 1 አሸነፈ!' : '🔵 ቡድን 2 አሸነፈ!');
+      $('#mEndSub').textContent = `ቡድን 1: ${a}  —  ቡድን 2: ${b}`;
+    } else {
+      $('#mEndEmoji').textContent = '🎉'; $('#mEndTitle').textContent = 'ጨረሳችሁ! ጎበዝ!';
+      $('#mEndSub').textContent = `በ ${moves} ሙከራ፣ በ ${fmt(sec)} ጊዜ`;
+    }
+    updateHud(); show(endEl, true); Sound.win(); Confetti.burst(220);
+  }
+  board.addEventListener('click', e => { const el = e.target.closest('.mcard'); if (el) flip(cards[+el.dataset.i]); });
+  chipGroup(gLevel); chipGroup(gTheme); chipGroup(gPlayers);
+  $('#mStart').onclick = start; $('#mAgain').onclick = start;
+  $('#mSettings').onclick = () => { show(endEl, false); show(setupEl, true); };
+  $('#mRestart').onclick = () => { show(endEl, false); show(setupEl, true); };
+  return {
+    enter() { if (!playing) { show(setupEl, true); show(endEl, false); board.innerHTML = ''; cards = []; } updateHud(); layout(); },
+    leave() { playing = false; clearInterval(timer); cards = []; board.innerHTML = ''; },
+    resize: layout,
+    key(e) { if ((e.key === 'Enter' || e.key === ' ') && (isShown(setupEl) || isShown(endEl))) { start(); return true; } }
+  };
+})();
+
+/* =========================================================
+   Game 4: Dinosaur eggs (hatch baby dinosaurs in the jungle)
+   ========================================================= */
+const Dino = (() => {
+  const cv = $('#dCanvas'), ctx = cv.getContext('2d');
+  const setupEl = $('#dSetup'), endEl = $('#dEnd'), pauseEl = $('#dPaused');
+  const gCount = $('#dCountChips'), gHits = $('#dHitChips'), gTime = $('#dTimeChips'), gInput = $('#dInputChips');
+  const PAL = [
+    { egg: '#b8f0a8', eggL: '#f2ffe9', eggD: '#6fb85e', spot: '#4f9e40', body: '#5cc94a', belly: '#dcf9ad', dark: '#2f8a2a' },
+    { egg: '#a9dcff', eggL: '#eef9ff', eggD: '#5ea4da', spot: '#3d86c6', body: '#4aa8f0', belly: '#d2efff', dark: '#1f6fb3' },
+    { egg: '#ffe58f', eggL: '#fffbe6', eggD: '#dcb23a', spot: '#d09a1c', body: '#ffc61a', belly: '#fff3b8', dark: '#b97f00' },
+    { egg: '#ffc2dc', eggL: '#fff2f8', eggD: '#e984b0', spot: '#de5d97', body: '#ff7eb6', belly: '#ffe2f0', dark: '#c2407e' },
+    { egg: '#d9c2ff', eggL: '#f7f2ff', eggD: '#a487e2', spot: '#8a63d8', body: '#a77bff', belly: '#ece2ff', dark: '#6a45c2' },
+    { egg: '#ffcfa3', eggL: '#fff5ec', eggD: '#eb9a57', spot: '#de7a2f', body: '#ff9a3c', belly: '#ffe5c8', dark: '#c25f12' }
+  ];
+  const TYPES = ['rex', 'long', 'trike', 'stego'];
+  const SAYS = ['ሰላም! 👋', 'ራውር! 🦖', 'ሃይ! 😄', 'ተወለድኩ! 🎉'];
+  const SIZE = { 3: 0.135, 5: 0.112, 7: 0.095 };
+  const MAX_DINOS = 8;
+  let W = 0, H = 0, dpr = 1, bg = null, HZ = 0, state = 'off', raf = 0, last = 0, now = 0;
+  let eggs = [], dinos = [], fx = [], parts = [], spawnAt = [];
+  let opts = { count: 5, hits: 2, time: 120, input: 'touch' };
+  let born = 0, timeLeft = 0, shownSec = -1;
+  let OUT = null; // when set, dino shapes are drawn as a dark silhouette (cartoon outline pass)
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const easeBack = p => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); };
+  const eggR = () => Math.min(W, H) * (SIZE[opts.count] || 0.112);
+  const depthK = y => 0.82 + 0.3 * clamp((y - HZ) / (H - HZ), 0, 1);
+  const qpt = (x0, y0, cx, cy, x1, y1, t) => [(1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * cx + t * t * x1, (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * cy + t * t * y1];
+  function readOpts() { opts = { count: +chipVal(gCount), hits: +chipVal(gHits), time: +chipVal(gTime), input: chipVal(gInput) }; }
+
+  /* ---------- jungle background (drawn once per size) ---------- */
+  function resize() {
+    const oW = W || 1, oH = H || 1;
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = cv.width = Math.round(innerWidth * dpr); H = cv.height = Math.round(innerHeight * dpr); HZ = H * 0.36; renderBg();
+    return [W / oW, H / oH];
+  }
+  function renderBg() {
+    bg = document.createElement('canvas'); bg.width = W; bg.height = H;
+    const g = bg.getContext('2d'), m = Math.min(W, H);
+    let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    let gr = g.createLinearGradient(0, 0, 0, HZ); gr.addColorStop(0, '#7fd8ff'); gr.addColorStop(1, '#dcf7ff');
+    g.fillStyle = gr; g.fillRect(0, 0, W, HZ + 2);
+    // volcano
+    const vx = W * 0.7, vw = W * 0.16, vt = HZ - H * 0.21;
+    g.fillStyle = 'rgba(236,240,243,.9)';
+    [[0.004, -0.05, 0.03], [0.025, -0.09, 0.04], [0.0, -0.14, 0.05], [0.035, -0.19, 0.045]].forEach(([dx, dy, r]) => { g.beginPath(); g.arc(vx + dx * W, vt + dy * H, r * m, 0, Math.PI * 2); g.fill(); });
+    g.fillStyle = '#9c7b6b'; g.beginPath(); g.moveTo(vx - vw * 1.6, HZ); g.lineTo(vx - vw * 0.32, vt); g.lineTo(vx + vw * 0.32, vt); g.lineTo(vx + vw * 1.6, HZ); g.closePath(); g.fill();
+    g.fillStyle = '#b39385'; g.beginPath(); g.moveTo(vx - vw * 0.32, vt); g.lineTo(vx - vw * 0.06, vt); g.lineTo(vx - vw * 0.55, HZ); g.lineTo(vx - vw * 1.3, HZ); g.closePath(); g.fill();
+    g.fillStyle = '#ff7a2f'; g.beginPath(); g.moveTo(vx - vw * 0.32, vt); g.lineTo(vx + vw * 0.32, vt); g.lineTo(vx + vw * 0.26, vt + H * 0.035);
+    g.quadraticCurveTo(vx + vw * 0.14, vt + H * 0.02, vx + vw * 0.07, vt + H * 0.065); g.quadraticCurveTo(vx, vt + H * 0.02, vx - vw * 0.12, vt + H * 0.045);
+    g.quadraticCurveTo(vx - vw * 0.22, vt + H * 0.02, vx - vw * 0.28, vt + H * 0.03); g.closePath(); g.fill();
+    // far hills + tree line
+    const hills = (base, amp, col, ph, fr) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, HZ + 2); for (let x = 0; x <= W + 1; x += W / 80) g.lineTo(x, HZ - base - Math.sin(x / W * Math.PI * fr + ph) * amp); g.lineTo(W, HZ + 2); g.closePath(); g.fill(); };
+    hills(H * 0.045, H * 0.03, '#86c7a0', 1.2, 3);
+    const canopy = (y, r, cols) => { for (let x = -r; x < W + r; x += r * (0.9 + rnd() * 0.4)) { g.fillStyle = cols[Math.floor(rnd() * cols.length)]; g.beginPath(); g.arc(x, y + (rnd() - 0.5) * r * 0.5, r * (0.8 + rnd() * 0.45), 0, Math.PI * 2); g.fill(); } };
+    canopy(HZ - H * 0.02, m * 0.05, ['#3e9b57', '#358c4c', '#47a862']);
+    canopy(HZ + H * 0.008, m * 0.045, ['#2f7f42', '#2a7540', '#368a49']);
+    // ground
+    gr = g.createLinearGradient(0, HZ, 0, H); gr.addColorStop(0, '#a6e477'); gr.addColorStop(1, '#5fb944');
+    g.fillStyle = gr; g.fillRect(0, HZ + H * 0.01, W, H - HZ);
+    for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(205,247,150,.38)'; g.beginPath(); g.ellipse(rnd() * W, HZ + (0.15 + rnd() * 0.8) * (H - HZ), m * (0.12 + rnd() * 0.15), m * (0.03 + rnd() * 0.03), 0, 0, Math.PI * 2); g.fill(); }
+    g.strokeStyle = '#4c9f36'; g.lineWidth = Math.max(1.5, m * 0.004); g.lineCap = 'round';
+    for (let i = 0; i < 130; i++) {
+      const x = rnd() * W, y = HZ + H * 0.04 + rnd() * (H - HZ - H * 0.04), s = m * (0.01 + rnd() * 0.012) * (0.6 + (y - HZ) / (H - HZ));
+      g.beginPath(); g.moveTo(x - s * 0.6, y - s); g.lineTo(x, y); g.lineTo(x + s * 0.6, y - s); g.moveTo(x, y - s * 1.25); g.lineTo(x, y); g.stroke();
+    }
+    for (let i = 0; i < 40; i++) {
+      const x = rnd() * W, y = HZ + H * 0.05 + rnd() * (H - HZ - H * 0.06), r = m * 0.006 * (0.7 + (y - HZ) / (H - HZ));
+      g.fillStyle = ['#ffffff', '#ffe14d', '#ff8fc8', '#ffb347'][i % 4];
+      for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5; g.beginPath(); g.arc(x + Math.cos(a) * r, y + Math.sin(a) * r, r * 0.75, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = '#f59e0b'; g.beginPath(); g.arc(x, y, r * 0.55, 0, Math.PI * 2); g.fill();
+    }
+    [[0.07, 0.95, 1], [0.94, 0.9, 0.8], [0.52, 0.99, 0.65]].forEach(([x, y, k]) => {
+      g.fillStyle = '#8c959f'; g.beginPath(); g.ellipse(W * x, H * y, m * 0.05 * k, m * 0.03 * k, 0, Math.PI, 0); g.fill();
+      g.fillStyle = '#b5bec7'; g.beginPath(); g.ellipse(W * x - m * 0.012 * k, H * y - m * 0.012 * k, m * 0.022 * k, m * 0.01 * k, -0.2, 0, Math.PI * 2); g.fill();
+    });
+    palm(g, W * 0.2, HZ + H * 0.03, W * 0.215, HZ - H * 0.17, m * 0.5);
+    palm(g, W * 0.025, H * 1.02, W * 0.07, H * 0.2, m);
+    palm(g, W * 0.985, H * 1.02, W * 0.93, H * 0.26, m * 0.9);
+    fern(g, 0, H, m * 0.22, -1.5, -0.15);
+    fern(g, W, H, m * 0.2, -Math.PI + 0.15, -Math.PI + 1.5);
+    [0.16, 0.34, 0.6, 0.83].forEach(x => vine(g, W * x, H * (0.09 + rnd() * 0.12), m, rnd));
+  }
+  function palm(g, x0, y0, x1, y1, m) {
+    const cx = x0 + (x1 - x0) * 0.15 + (x1 > x0 ? 1 : -1) * m * 0.06, cy = (y0 + y1) / 2, N = 16;
+    g.lineCap = 'round';
+    for (let i = 0; i < N; i++) {
+      const p = qpt(x0, y0, cx, cy, x1, y1, i / N), q = qpt(x0, y0, cx, cy, x1, y1, (i + 1) / N);
+      g.strokeStyle = i % 2 ? '#9a6234' : '#86532a'; g.lineWidth = m * (0.045 - 0.02 * i / N);
+      g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke();
+    }
+    const L = m * 0.2;
+    [-2.95, -2.45, -1.95, -1.35, -0.8, -0.25, 0.25].forEach((a, i) => {
+      g.save(); g.translate(x1, y1); g.rotate(a);
+      g.fillStyle = i % 2 ? '#2f9e46' : '#3cb553';
+      g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(L * 0.5, -L * 0.3, L, L * 0.2); g.quadraticCurveTo(L * 0.5, L * 0.06, 0, 0); g.fill();
+      g.strokeStyle = '#1f7a35'; g.lineWidth = m * 0.004; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(L * 0.5, -L * 0.11, L * 0.96, L * 0.18); g.stroke();
+      g.restore();
+    });
+    g.fillStyle = '#6b3f1d'; [[-0.02, 0.02], [0.02, 0.025], [0, 0.045]].forEach(([dx, dy]) => { g.beginPath(); g.arc(x1 + dx * m, y1 + dy * m, m * 0.018, 0, Math.PI * 2); g.fill(); });
+  }
+  function fern(g, x, y, L, a0, a1) {
+    for (let i = 0; i < 6; i++) {
+      const a = a0 + (a1 - a0) * i / 5, len = L * (0.75 + 0.25 * Math.sin(i * 1.7));
+      g.save(); g.translate(x, y); g.rotate(a);
+      g.fillStyle = i % 2 ? '#2e8b3e' : '#37a04a';
+      g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(len * 0.5, -len * 0.17, len, 0); g.quadraticCurveTo(len * 0.5, len * 0.17, 0, 0); g.fill();
+      g.strokeStyle = '#1f6e30'; g.lineWidth = L * 0.012; g.beginPath(); g.moveTo(0, 0); g.lineTo(len * 0.95, 0); g.stroke();
+      g.restore();
+    }
+  }
+  function vine(g, x, len, m, rnd) {
+    const sw = m * 0.06 * (rnd() - 0.5), cx = x + sw * 2, cy = len * 0.5, ex = x + sw, ey = len;
+    g.strokeStyle = '#2f7d3a'; g.lineWidth = m * 0.006; g.beginPath(); g.moveTo(x, 0); g.quadraticCurveTo(cx, cy, ex, ey); g.stroke();
+    for (let i = 1; i <= 6; i++) {
+      const [px, py] = qpt(x, 0, cx, cy, ex, ey, i / 6.5);
+      g.save(); g.translate(px, py); g.rotate(i % 2 ? 0.6 : Math.PI - 0.6);
+      g.fillStyle = i % 2 ? '#3fae52' : '#2f9444'; g.beginPath(); g.ellipse(m * 0.015, 0, m * 0.017, m * 0.008, 0, 0, Math.PI * 2); g.fill();
+      g.restore();
+    }
+  }
+
+  /* ---------- eggs ---------- */
+  function makeEgg(x, y) {
+    const r = eggR(), h = r * 1.28, pal = pick(PAL), spots = [], zig = [], twigs = [];
+    const ns = rand(5, 8);
+    for (let i = 0; i < ns; i++) spots.push([(Math.random() * 1.6 - 0.8) * r, (Math.random() * 1.7 - 0.9) * h, r * (0.08 + Math.random() * 0.12)]);
+    const n = 7, baseY = -h * 0.08;
+    for (let i = 0; i <= n; i++) zig.push([-r * 1.05 + 2.1 * r * i / n, baseY + (i % 2 ? -1 : 1) * h * 0.11 + (Math.random() - 0.5) * h * 0.04]);
+    for (let i = 0; i < 16; i++) { const a = Math.PI * (0.06 + Math.random() * 0.88); twigs.push([a, a + (Math.random() < 0.5 ? -1 : 1) * (0.25 + Math.random() * 0.25), pick(['#a8743b', '#6e4520', '#c28a4a'])]); }
+    return { x, y, r, h, pal, spots, zig, twigs, hits: 0, wobStart: 0, born: now, cool: 0, idleOff: Math.random() * 5200 };
+  }
+  function placeEgg() {
+    const r = eggR(), h = r * 1.28;
+    const minX = Math.max(W * 0.1, r * 1.45), maxX = W - minX, minY = HZ + h * 0.95, maxY = H - h * 1.25;
+    let best = [W / 2, (minY + maxY) / 2], bestD = -1;
+    for (let k = 0; k < 60; k++) {
+      const x = minX + Math.random() * Math.max(1, maxX - minX), y = minY + Math.random() * Math.max(1, maxY - minY);
+      let dmin = Infinity;
+      for (const e of eggs) dmin = Math.min(dmin, Math.hypot(e.x - x, (e.y - y) * 1.3));
+      for (const d of dinos) dmin = Math.min(dmin, Math.hypot(d.x - x, (d.y - d.s * 0.4) - y) * 1.15);
+      for (const f of fx) if (f.k === 'bottom') dmin = Math.min(dmin, Math.hypot(f.x - x, f.y - y));
+      if (dmin > bestD) { bestD = dmin; best = [x, y]; }
+    }
+    return makeEgg(best[0], best[1]);
+  }
+  function eggPath(r, h) {
+    ctx.beginPath(); ctx.moveTo(0, -h);
+    ctx.bezierCurveTo(r * 0.78, -h, r * 1.02, -h * 0.1, r * 0.98, h * 0.25);
+    ctx.bezierCurveTo(r * 0.92, h * 0.82, r * 0.5, h, 0, h);
+    ctx.bezierCurveTo(-r * 0.5, h, -r * 0.92, h * 0.82, -r * 0.98, h * 0.25);
+    ctx.bezierCurveTo(-r * 1.02, -h * 0.1, -r * 0.78, -h, 0, -h);
+    ctx.closePath();
+  }
+  function eggBody(e) {
+    const { r, h, pal } = e;
+    eggPath(r, h);
+    const g = ctx.createRadialGradient(-r * 0.35, -h * 0.45, r * 0.1, 0, 0, h * 1.15);
+    g.addColorStop(0, pal.eggL); g.addColorStop(0.5, pal.egg); g.addColorStop(1, pal.eggD);
+    ctx.fillStyle = g; ctx.fill();
+    ctx.save(); ctx.clip(); ctx.globalAlpha *= 0.6; ctx.fillStyle = pal.spot;
+    for (const [sx, sy, sr] of e.spots) { ctx.beginPath(); ctx.ellipse(sx, sy, sr, sr * 0.78, 0.5, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+    ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.ellipse(-r * 0.42, -h * 0.45, r * 0.13, h * 0.2, -0.35, 0, Math.PI * 2); ctx.fill();
+    eggPath(r, h); ctx.lineWidth = Math.max(2, r * 0.045); ctx.strokeStyle = pal.eggD; ctx.stroke();
+  }
+  function nestBack(x, y, e) {
+    const ny = y + e.h * 0.8;
+    ctx.fillStyle = '#6b4220'; ctx.beginPath(); ctx.ellipse(x, ny, e.r * 1.35, e.r * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#3e2410'; ctx.beginPath(); ctx.ellipse(x, ny - e.r * 0.06, e.r * 1.05, e.r * 0.25, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  function nestFront(x, y, e) {
+    const ny = y + e.h * 0.8, rx = e.r * 1.3, ry = e.r * 0.4;
+    ctx.lineCap = 'round'; ctx.strokeStyle = '#8b5a2b'; ctx.lineWidth = e.r * 0.26;
+    ctx.beginPath(); ctx.ellipse(x, ny, rx * 0.93, ry * 0.75, 0, 0.05 * Math.PI, 0.95 * Math.PI); ctx.stroke();
+    ctx.lineWidth = Math.max(1.5, e.r * 0.045);
+    for (const [a, b, c] of e.twigs) { ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * rx, ny + Math.sin(a) * ry); ctx.lineTo(x + Math.cos(b) * rx * 0.92, ny + Math.sin(b) * ry * 1.05); ctx.stroke(); }
+  }
+  function zigPt(z, f) { const i = Math.floor(f), t = f - i; if (i >= z.length - 1) return z[z.length - 1]; return [z[i][0] + (z[i + 1][0] - z[i][0]) * t, z[i][1] + (z[i + 1][1] - z[i][1]) * t]; }
+  function drawCrack(e, frac) {
+    const z = e.zig, mid = (z.length - 1) / 2, half = clamp(frac, 0, 1) * mid, a = mid - half, b = mid + half, pts = [zigPt(z, a)];
+    for (let i = Math.ceil(a); i <= Math.floor(b); i++) pts.push(z[i]);
+    pts.push(zigPt(z, b));
+    ctx.save(); eggPath(e.r, e.h); ctx.clip(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.strokeStyle = '#4a2c12'; ctx.lineWidth = e.r * 0.065;
+    ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
+    if (frac > 0.6) { ctx.lineWidth = e.r * 0.04; for (const k of [2, 5]) if (k > a && k < b) { const p = z[k]; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0] + e.r * 0.12, p[1] + (k % 2 ? -1 : 1) * e.h * 0.17); ctx.stroke(); } }
+    ctx.restore();
+  }
+  function eggPart(e, top) {
+    const z = e.zig, B = e.h * 3;
+    ctx.save(); ctx.beginPath();
+    if (top) { ctx.moveTo(-B, -B); ctx.lineTo(B, -B); ctx.lineTo(B, z[z.length - 1][1]); for (let i = z.length - 1; i >= 0; i--) ctx.lineTo(z[i][0], z[i][1]); ctx.lineTo(-B, z[0][1]); }
+    else { ctx.moveTo(-B, z[0][1]); z.forEach(p => ctx.lineTo(p[0], p[1])); ctx.lineTo(B, z[z.length - 1][1]); ctx.lineTo(B, B); ctx.lineTo(-B, B); }
+    ctx.closePath(); ctx.clip(); eggBody(e);
+    ctx.strokeStyle = '#fffdf5'; ctx.lineWidth = e.r * 0.06; ctx.lineJoin = 'round';
+    ctx.beginPath(); z.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
+    ctx.restore();
+  }
+  function drawEgg(e, t) {
+    const app = clamp((t - e.born) / 450, 0, 1), k = app < 1 ? Math.max(0, easeBack(app)) : 1;
+    let ang = 0;
+    if (e.wobStart && t - e.wobStart < 500) { const q = (t - e.wobStart) / 500; ang = Math.sin(q * Math.PI * 6) * 0.2 * (1 - q); }
+    else if (opts.input !== 'camera' && (state === 'play' || state === 'setup')) { const q = ((t + e.idleOff) % 5200) / 600; if (q < 1) ang = Math.sin(q * Math.PI * 4) * 0.07 * (1 - q); }
+    ctx.save(); ctx.globalAlpha = app; nestBack(e.x, e.y, e); ctx.restore();
+    if (k > 0.01) {
+      ctx.save(); ctx.translate(e.x, e.y + e.h * 0.8); ctx.rotate(ang); ctx.scale(k, k); ctx.translate(0, -e.h * 0.8);
+      eggBody(e); if (e.hits > 0) drawCrack(e, e.hits / opts.hits);
+      ctx.restore();
+    }
+    ctx.save(); ctx.globalAlpha = app; nestFront(e.x, e.y, e); ctx.restore();
+  }
+
+  /* ---------- baby dinosaurs (cartoon, drawn with shapes) ---------- */
+  function fillOrOut(col) {
+    if (OUT) { ctx.fillStyle = OUT.c; ctx.fill(); ctx.strokeStyle = OUT.c; ctx.lineWidth = OUT.w; ctx.lineJoin = 'round'; ctx.stroke(); }
+    else { ctx.fillStyle = col; ctx.fill(); }
+  }
+  function E(x, y, rx, ry, col, rot = 0) { ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), rot, 0, Math.PI * 2); fillOrOut(col); }
+  function P(pts, col) { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); fillOrOut(col); }
+  function Q(x0, y0, c1x, c1y, tx, ty, c2x, c2y, x1, y1, col) { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(c1x, c1y, tx, ty); ctx.quadraticCurveTo(c2x, c2y, x1, y1); ctx.closePath(); fillOrOut(col); }
+  function Lc(x0, y0, cx, cy, x1, y1, w, col) { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(cx, cy, x1, y1); ctx.lineCap = 'round'; ctx.strokeStyle = OUT ? OUT.c : col; ctx.lineWidth = w + (OUT ? OUT.w : 0); ctx.stroke(); }
+  function rrPath(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  function leg(x, top, w, h, col, ang) { ctx.save(); ctx.translate(x, top); ctx.rotate(ang); rrPath(-w / 2, 0, w, h, w * 0.45); fillOrOut(col); E(w * 0.15, h - w * 0.05, w * 0.62, w * 0.32, col); ctx.restore(); }
+  function eye(x, y, r, blink) {
+    if (OUT) return;
+    if (blink) { ctx.strokeStyle = '#1e293b'; ctx.lineWidth = r * 0.35; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(x, y - r * 0.2, r * 0.75, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); return; }
+    E(x, y, r, r * 1.1, '#fff'); E(x + r * 0.22, y + r * 0.08, r * 0.62, r * 0.7, '#1e293b'); E(x + r * 0.4, y - r * 0.22, r * 0.24, r * 0.24, '#fff');
+  }
+  function smile(x, y, w) { if (OUT) return; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = w * 0.22; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(x, y - w * 0.6, w, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke(); }
+  function cheek(x, y, r) { if (OUT) return; ctx.globalAlpha *= 0.5; E(x, y, r, r * 0.62, '#ff6f9f'); ctx.globalAlpha *= 2; }
+  function spots(list, col) { if (OUT) return; ctx.globalAlpha *= 0.45; list.forEach(([x, y, r]) => E(x, y, r, r * 0.75, col)); ctx.globalAlpha /= 0.45; }
+  const HORN = '#fff4d6';
+  const DRAW = {
+    rex(s, c, la, bl) {
+      const B = c.body, D = c.dark, Lb = c.belly;
+      Q(-0.12 * s, -0.6 * s, -0.42 * s, -0.55 * s, -0.68 * s, -0.3 * s, -0.42 * s, -0.32 * s, -0.1 * s, -0.27 * s, B);
+      [[-0.5, -0.4], [-0.36, -0.5], [-0.22, -0.6], [-0.06, -0.66], [0.08, -0.67]].forEach(([x, y]) => P([[(x - 0.05) * s, (y + 0.03) * s], [x * s, (y - 0.09) * s], [(x + 0.06) * s, (y + 0.02) * s]], D));
+      leg(0.07 * s, -0.3 * s, 0.14 * s, 0.28 * s, D, -la);
+      E(0, -0.43 * s, 0.28 * s, 0.26 * s, B); E(0.08 * s, -0.37 * s, 0.16 * s, 0.18 * s, Lb);
+      leg(-0.09 * s, -0.3 * s, 0.15 * s, 0.28 * s, B, la);
+      E(0.24 * s, -0.44 * s, 0.075 * s, 0.036 * s, D, 0.7);
+      P([[0.12 * s, -0.93 * s], [0.15 * s, -1.04 * s], [0.2 * s, -0.95 * s]], D);
+      P([[0.2 * s, -0.97 * s], [0.25 * s, -1.07 * s], [0.29 * s, -0.98 * s]], D);
+      E(0.26 * s, -0.79 * s, 0.22 * s, 0.2 * s, B); E(0.42 * s, -0.73 * s, 0.16 * s, 0.115 * s, B); E(0.39 * s, -0.66 * s, 0.15 * s, 0.05 * s, Lb);
+      eye(0.29 * s, -0.84 * s, 0.075 * s, bl); if (!OUT) E(0.54 * s, -0.77 * s, 0.015 * s, 0.012 * s, D);
+      smile(0.45 * s, -0.7 * s, 0.055 * s); cheek(0.37 * s, -0.72 * s, 0.04 * s);
+      return [0.22 * s, -0.97 * s, 0.15 * s];
+    },
+    long(s, c, la, bl) {
+      const B = c.body, D = c.dark, Lb = c.belly;
+      Q(-0.2 * s, -0.45 * s, -0.55 * s, -0.4 * s, -0.8 * s, -0.14 * s, -0.5 * s, -0.26 * s, -0.18 * s, -0.27 * s, B);
+      leg(-0.16 * s, -0.28 * s, 0.12 * s, 0.27 * s, D, -la); leg(0.17 * s, -0.28 * s, 0.12 * s, 0.27 * s, D, la);
+      Lc(0.16 * s, -0.42 * s, 0.4 * s, -0.5 * s, 0.42 * s, -0.86 * s, 0.15 * s, B);
+      E(0, -0.4 * s, 0.32 * s, 0.21 * s, B); E(0.02 * s, -0.32 * s, 0.22 * s, 0.1 * s, Lb);
+      spots([[-0.12 * s, -0.5 * s, 0.05 * s], [0.02 * s, -0.53 * s, 0.04 * s], [-0.2 * s, -0.4 * s, 0.035 * s]], D);
+      leg(-0.23 * s, -0.28 * s, 0.12 * s, 0.27 * s, B, la); leg(0.1 * s, -0.28 * s, 0.12 * s, 0.27 * s, B, -la);
+      E(0.47 * s, -0.9 * s, 0.15 * s, 0.11 * s, B);
+      eye(0.49 * s, -0.93 * s, 0.055 * s, bl); smile(0.55 * s, -0.86 * s, 0.035 * s); cheek(0.53 * s, -0.86 * s, 0.028 * s);
+      if (!OUT) E(0.6 * s, -0.92 * s, 0.012 * s, 0.01 * s, D);
+      return [0.44 * s, -0.99 * s, 0.11 * s];
+    },
+    trike(s, c, la, bl) {
+      const B = c.body, D = c.dark, Lb = c.belly;
+      Q(-0.2 * s, -0.48 * s, -0.45 * s, -0.42 * s, -0.62 * s, -0.2 * s, -0.4 * s, -0.28 * s, -0.18 * s, -0.28 * s, B);
+      leg(-0.15 * s, -0.27 * s, 0.14 * s, 0.27 * s, D, -la); leg(0.15 * s, -0.27 * s, 0.14 * s, 0.27 * s, D, la);
+      E(-0.02 * s, -0.42 * s, 0.3 * s, 0.23 * s, B); E(0, -0.34 * s, 0.2 * s, 0.1 * s, Lb);
+      spots([[-0.14 * s, -0.52 * s, 0.045 * s], [-0.02 * s, -0.56 * s, 0.035 * s]], D);
+      leg(-0.22 * s, -0.27 * s, 0.14 * s, 0.27 * s, B, la); leg(0.08 * s, -0.27 * s, 0.14 * s, 0.27 * s, B, -la);
+      E(0.24 * s, -0.66 * s, 0.21 * s, 0.2 * s, D);
+      if (!OUT) for (let k = 0; k < 7; k++) { const a = -Math.PI * 0.95 + k * Math.PI * 1.1 / 6; E(0.24 * s + Math.cos(a) * 0.165 * s, -0.66 * s + Math.sin(a) * 0.155 * s, 0.03 * s, 0.03 * s, Lb); }
+      P([[0.25 * s, -0.68 * s], [0.31 * s, -0.69 * s], [0.33 * s, -0.88 * s]], HORN);
+      P([[0.36 * s, -0.68 * s], [0.42 * s, -0.67 * s], [0.46 * s, -0.84 * s]], HORN);
+      E(0.35 * s, -0.55 * s, 0.19 * s, 0.16 * s, B);
+      P([[0.48 * s, -0.62 * s], [0.52 * s, -0.6 * s], [0.56 * s, -0.72 * s]], HORN);
+      P([[0.48 * s, -0.58 * s], [0.6 * s, -0.5 * s], [0.47 * s, -0.45 * s]], Lb);
+      eye(0.38 * s, -0.6 * s, 0.065 * s, bl); smile(0.47 * s, -0.49 * s, 0.04 * s); cheek(0.45 * s, -0.52 * s, 0.035 * s);
+      return null;
+    },
+    stego(s, c, la, bl) {
+      const B = c.body, D = c.dark, Lb = c.belly;
+      Q(-0.22 * s, -0.46 * s, -0.5 * s, -0.42 * s, -0.72 * s, -0.24 * s, -0.48 * s, -0.28 * s, -0.2 * s, -0.27 * s, B);
+      P([[-0.62 * s, -0.27 * s], [-0.66 * s, -0.43 * s], [-0.56 * s, -0.3 * s]], HORN);
+      P([[-0.52 * s, -0.31 * s], [-0.54 * s, -0.47 * s], [-0.45 * s, -0.34 * s]], HORN);
+      [[-0.28, -0.58, 0.1], [-0.14, -0.67, 0.12], [0.01, -0.69, 0.12], [0.15, -0.63, 0.1]].forEach(([x, y, h], i) =>
+        P([[x * s, (y - h) * s], [(x + 0.065) * s, y * s], [x * s, (y + h * 0.5) * s], [(x - 0.065) * s, y * s]], i % 2 ? D : c.spot));
+      leg(-0.15 * s, -0.27 * s, 0.13 * s, 0.27 * s, D, -la); leg(0.15 * s, -0.27 * s, 0.13 * s, 0.27 * s, D, la);
+      E(-0.03 * s, -0.42 * s, 0.32 * s, 0.24 * s, B); E(0, -0.33 * s, 0.22 * s, 0.1 * s, Lb);
+      leg(-0.22 * s, -0.27 * s, 0.13 * s, 0.27 * s, B, la); leg(0.08 * s, -0.27 * s, 0.13 * s, 0.27 * s, B, -la);
+      E(0.27 * s, -0.43 * s, 0.1 * s, 0.09 * s, B); E(0.38 * s, -0.44 * s, 0.13 * s, 0.11 * s, B);
+      eye(0.4 * s, -0.48 * s, 0.05 * s, bl); smile(0.46 * s, -0.41 * s, 0.035 * s); cheek(0.45 * s, -0.42 * s, 0.028 * s);
+      return [0.37 * s, -0.54 * s, 0.1 * s];
+    }
+  };
+  function drawHat(x, y, w, pal) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(-0.18);
+    ctx.beginPath(); ctx.moveTo(-w, 0);
+    for (let i = 1; i <= 6; i++) ctx.lineTo(-w + 2 * w * i / 6, i % 2 ? -w * 0.22 : 0);
+    ctx.bezierCurveTo(w * 0.95, -w * 1.55, -w * 0.95, -w * 1.55, -w, 0); ctx.closePath();
+    const g = ctx.createLinearGradient(0, -w * 1.2, 0, 0); g.addColorStop(0, pal.eggL); g.addColorStop(1, pal.egg);
+    ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = Math.max(2, w * 0.1); ctx.strokeStyle = pal.eggD; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.fillStyle = pal.spot; ctx.globalAlpha *= 0.6;
+    ctx.beginPath(); ctx.arc(-w * 0.3, -w * 0.6, w * 0.15, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(w * 0.35, -w * 0.45, w * 0.1, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  function drawDino(d, t) {
+    const s = d.s * depthK(d.y), p = clamp((t - d.t0) / 450, 0, 1);
+    const k = d.state === 'born' && p < 1 ? Math.max(0.05, easeBack(p)) : 1;
+    let oy = 0;
+    if (d.state === 'born') { oy = (1 - p) * s * 0.5; if (p >= 1) oy -= Math.abs(Math.sin((t - d.t0 - 450) / 1000 * Math.PI * 2.6)) * s * 0.09; }
+    if (d.jumpT && t - d.jumpT < 550) { const q = (t - d.jumpT) / 550; oy -= Math.sin(Math.PI * q) * s * 0.28; }
+    const walking = d.state === 'walk' || d.state === 'leave';
+    const bob = walking ? -Math.abs(Math.sin(d.phase)) * s * 0.035 : 0, la = walking ? Math.sin(d.phase) * 0.45 : 0;
+    if (t > d.blinkAt + 150) d.blinkAt = t + 1800 + Math.random() * 3500;
+    const blink = t > d.blinkAt && t < d.blinkAt + 150;
+    if (!(d.state === 'born' && p < 1)) { ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(d.x, d.y, s * 0.4, s * 0.07, 0, 0, Math.PI * 2); ctx.fill(); }
+    ctx.save(); ctx.translate(d.x, d.y + oy + bob); ctx.scale(d.dir * k, k);
+    const fn = DRAW[d.type];
+    OUT = { c: '#1f2a1f', w: Math.max(2, s * 0.045) }; fn(s, d.pal, la, blink);
+    OUT = null; const hat = fn(s, d.pal, la, blink);
+    if (d.hat && hat) drawHat(hat[0], hat[1], hat[2], d.pal);
+    ctx.restore();
+  }
+  function drawSay(d, t) {
+    if (t > d.sayUntil || !d.say) return;
+    const s = d.s * depthK(d.y), fs = Math.max(14 * dpr, s * 0.17);
+    ctx.save(); ctx.font = `900 ${fs}px ${FONT}`;
+    const tw = ctx.measureText(d.say).width, pw = tw + fs * 1.2, ph = fs * 1.6;
+    const bx = clamp(d.x - pw / 2, 6, W - pw - 6), by = Math.max(6, d.y - s * 1.25 - ph);
+    ctx.globalAlpha = clamp((d.sayUntil - t) / 300, 0, 1);
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = Math.max(2, fs * 0.1); ctx.lineJoin = 'round';
+    const tx = clamp(d.x, bx + ph * 0.5, bx + pw - ph * 0.5);
+    rrPath(bx, by, pw, ph, ph * 0.45); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(tx - fs * 0.35, by + ph - 1); ctx.lineTo(tx, by + ph + fs * 0.55); ctx.lineTo(tx + fs * 0.35, by + ph - 1); ctx.fill(); ctx.stroke();
+    ctx.fillRect(tx - fs * 0.33, by + ph - ctx.lineWidth * 1.2, fs * 0.66, ctx.lineWidth * 1.5);
+    ctx.fillStyle = '#1e293b'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(d.say, bx + pw / 2, by + ph / 2 + fs * 0.04);
+    ctx.restore();
+  }
+
+  /* ---------- game logic ---------- */
+  function newDino(x, y, pal, type) {
+    return { x, y, s: eggR() * 2.15, pal, type, dir: Math.random() < 0.5 ? 1 : -1, state: 'born', t0: now, tx: x, ty: y, speed: W * (0.05 + Math.random() * 0.04),
+      phase: 0, idleUntil: 0, blinkAt: now + 1200 + Math.random() * 2000, hat: Math.random() < 0.5, say: pick(SAYS), sayUntil: now + 2300, jumpT: 0 };
+  }
+  function chips(e, n) {
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI * (0.1 + Math.random() * 0.8), sp = e.r * (2 + Math.random() * 3.5);
+      parts.push({ k: 'chip', x: e.x + (Math.random() - 0.5) * e.r, y: e.y - e.h * 0.1, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: 0.75, c: Math.random() < 0.5 ? e.pal.egg : e.pal.eggL, sz: e.r * (0.06 + Math.random() * 0.06), rot: Math.random() * 6, vr: (Math.random() - 0.5) * 14, g: e.r * 22 });
+    }
+  }
+  function hitEgg(e) {
+    if (now < e.cool || !eggs.includes(e)) return;
+    Sound.init(); e.cool = now + (opts.input === 'camera' ? 650 : 150); e.hits++; e.wobStart = now;
+    if (e.hits >= opts.hits) hatch(e); else { Sound.crack(); chips(e, 7); }
+  }
+  function hatch(e) {
+    eggs.splice(eggs.indexOf(e), 1);
+    Sound.hatch();
+    const feet = e.y + e.h * 0.72;
+    fx.push({ k: 'nestBack', e, x: e.x, y: e.y, t0: now, life: 1.9, depth: feet - 0.5 });
+    fx.push({ k: 'bottom', e, x: e.x, y: e.y, t0: now, life: 1.9, depth: feet + 0.5 });
+    fx.push({ k: 'top', e, x: e.x, y: e.y, vx: (Math.random() < 0.5 ? -1 : 1) * e.r * (1.5 + Math.random() * 1.5), vy: -e.r * 9, rot: 0, vr: (Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 4), t0: now, life: 1.3 });
+    chips(e, 10);
+    for (let k = 0; k < 14; k++) {
+      const a = Math.random() * Math.PI * 2, sp = e.r * (3 + Math.random() * 4);
+      parts.push({ k: 'star', x: e.x, y: e.y - e.h * 0.2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - e.r * 2, t: 0, life: 0.95, c: pick(['#ffe14d', '#ffffff', '#ffb3d6', '#9ef0ff']), sz: e.r * (0.1 + Math.random() * 0.07), rot: 0, vr: 6, g: e.r * 8 });
+    }
+    let type = pick(TYPES);
+    if (dinos.length && dinos[dinos.length - 1].type === type) type = TYPES[(TYPES.indexOf(type) + 1) % TYPES.length];
+    dinos.push(newDino(e.x, feet, e.pal, type));
+    const active = dinos.filter(x => x.state !== 'leave');
+    if (active.length > MAX_DINOS) { const o = active[0]; o.state = 'leave'; o.tx = o.x < W / 2 ? -o.s : W + o.s; o.ty = o.y; o.say = 'ቻው! 👋'; o.sayUntil = now + 1500; }
+    born++; updateHud();
+    if (born % 5 === 0) setTimeout(() => { if (state === 'play') { toast(pick(PRAISE)); Confetti.burst(90); Sound.good(); } }, 700);
+    spawnAt.push(now + 1300);
+  }
+  function updateDinos(dt, t) {
+    const minY = HZ + H * 0.12, maxY = H * 0.97;
+    for (const d of dinos) {
+      if (d.state === 'born') { if (t - d.t0 > 1900) { d.state = 'idle'; d.idleUntil = t + 200; } }
+      else if (d.state === 'idle') {
+        if (t > d.idleUntil) { d.tx = clamp(d.x + (Math.random() - 0.5) * W * 0.6, d.s * 0.6, W - d.s * 0.6); d.ty = minY + Math.random() * (maxY - minY); d.state = 'walk'; }
+      } else {
+        const dx = d.tx - d.x, dy = d.ty - d.y, dist = Math.hypot(dx, dy), v = d.speed * dt * (d.state === 'leave' ? 1.6 : 1);
+        if (Math.abs(dx) > 1) d.dir = dx > 0 ? 1 : -1;
+        if (dist <= v) {
+          d.x = d.tx; d.y = d.ty;
+          if (d.state === 'leave') d.gone = true;
+          else { d.state = 'idle'; d.idleUntil = t + 700 + Math.random() * 2500; if (Math.random() < 0.35) d.jumpT = t; }
+        } else { d.x += dx / dist * v; d.y += dy / dist * v; d.phase += dt * 11; }
+      }
+    }
+    dinos = dinos.filter(d => !d.gone);
+  }
+  function updateFx(dt, t) {
+    for (const f of fx) if (f.k === 'top') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += f.e.r * 22 * dt; f.rot += f.vr * dt; }
+    fx = fx.filter(f => (t - f.t0) / 1000 < f.life);
+    for (const p of parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; p.rot += p.vr * dt; }
+    parts = parts.filter(p => p.t < p.life);
+  }
+  function drawFx(f, t) {
+    const age = (t - f.t0) / 1000, a = clamp((f.life - age) / 0.5, 0, 1);
+    ctx.save(); ctx.globalAlpha = a;
+    if (f.k === 'nestBack') nestBack(f.x, f.y, f.e);
+    else if (f.k === 'bottom') { ctx.save(); ctx.translate(f.x, f.y); eggPart(f.e, false); ctx.restore(); nestFront(f.x, f.y, f.e); }
+    else if (f.k === 'top') { ctx.translate(f.x, f.y); ctx.rotate(f.rot); eggPart(f.e, true); }
+    ctx.restore();
+  }
+  function star(x, y, r) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); }
+  function drawParts() {
+    for (const p of parts) {
+      ctx.globalAlpha = clamp(1 - p.t / p.life, 0, 1); ctx.fillStyle = p.c;
+      if (p.k === 'chip') { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.beginPath(); ctx.moveTo(-p.sz, -p.sz * 0.6); ctx.lineTo(p.sz, -p.sz * 0.3); ctx.lineTo(p.sz * 0.2, p.sz * 0.7); ctx.closePath(); ctx.fill(); ctx.restore(); }
+      else { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); star(0, 0, p.sz); ctx.restore(); }
+    }
+    ctx.globalAlpha = 1;
+  }
+  function blocked(e, t) {
+    for (const d of dinos) {
+      const s = d.s * depthK(d.y), top = d.y - s * (t < d.sayUntil + 400 ? 1.8 : 1.15);
+      if (Math.abs(d.x - e.x) < e.r * 1.1 + s * 0.8 && d.y > e.y - e.h * 1.1 && top < e.y + e.h * 1.1) return true;
+    }
+    for (const f of fx) if (f.k === 'top' && Math.abs(f.x - e.x) < e.r * 2.5 && Math.abs(f.y - e.y) < e.h * 2.5) return true;
+    return false;
+  }
+  function camCheck(t) {
+    if (!Cam.process(t) || Cam.motion > 0.3) return;
+    for (const e of eggs.slice()) {
+      if (t < e.cool || t - e.born < 900 || blocked(e, t)) continue;
+      if (Cam.hit(e.x / W, e.y / H, e.r / W, e.h * 0.95 / H) >= 0.3) hitEgg(e);
+    }
+  }
+  function updateHud() {
+    $('#dScore').textContent = born;
+    if (opts.time > 0) {
+      const s = Math.ceil(timeLeft);
+      if (s !== shownSec) {
+        shownSec = s; $('#dTime').textContent = fmt(s); $('#dTimePill').classList.toggle('warn', s <= 10 && state === 'play');
+        if (s <= 5 && s > 0 && state === 'play') Sound.tick();
+      }
+    } else { $('#dTime').textContent = '∞'; $('#dTimePill').classList.remove('warn'); }
+  }
+  function frame(t) {
+    raf = requestAnimationFrame(frame); now = t;
+    const dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t;
+    if (state === 'play') {
+      if (opts.time > 0) { timeLeft -= dt; if (timeLeft <= 0) { timeLeft = 0; updateHud(); endGame(); } }
+      if (state === 'play') {
+        updateHud();
+        while (spawnAt.length && t >= spawnAt[0]) { spawnAt.shift(); if (eggs.length < opts.count) eggs.push(placeEgg()); }
+        if (opts.input === 'camera') camCheck(t);
+      }
+    }
+    if (state !== 'paused') { updateDinos(dt, t); updateFx(dt, t); }
+    ctx.drawImage(bg, 0, 0);
+    const items = [];
+    for (const e of eggs) items.push([e.y + e.h * 0.8, () => drawEgg(e, t)]);
+    for (const d of dinos) items.push([d.y, () => drawDino(d, t)]);
+    for (const f of fx) if (f.k !== 'top') items.push([f.depth, () => drawFx(f, t)]);
+    items.sort((a, b) => a[0] - b[0]);
+    for (const it of items) it[1]();
+    for (const f of fx) if (f.k === 'top') drawFx(f, t);
+    drawParts();
+    for (const d of dinos) drawSay(d, t);
+  }
+  function fillEggs() { eggs = []; for (let i = 0; i < opts.count; i++) { const e = placeEgg(); e.born = now + i * 120; eggs.push(e); } }
+  async function start() {
+    readOpts(); Sound.init();
+    if (opts.input === 'camera') {
+      enterFs();
+      if (!Cam.hasCalib) { Calib.ret = 'dino'; App.show('calib'); return; }
+      if (!Cam.running) { try { await Cam.start(Cam.devId); } catch (e) { Calib.ret = 'dino'; App.show('calib'); return; } }
+      Cam.resetPrev();
+    }
+    dinos = []; fx = []; parts = []; spawnAt = []; born = 0; timeLeft = opts.time; shownSec = -1;
+    fillEggs();
+    show(setupEl, false); show(endEl, false); show(pauseEl, false);
+    state = 'play'; last = 0; updateHud(); toast('ጀምሩ! 🦖', 1100);
+  }
+  function endGame() {
+    if (state !== 'play' && state !== 'paused') return;
+    state = 'end'; show(pauseEl, false); $('#dTimePill').classList.remove('warn');
+    const rate = opts.time > 0 ? born / (opts.time / 60) : born / 2, stars = rate >= 14 ? 3 : rate >= 6 ? 2 : 1;
+    $('#dStars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+    $('#dEndScore').textContent = born; show(endEl, true); Sound.win(); Confetti.burst(220);
+  }
+  function togglePause() {
+    if (state === 'play') { state = 'paused'; show(pauseEl, true); }
+    else if (state === 'paused') { state = 'play'; show(pauseEl, false); last = 0; Cam.resetPrev(); }
+  }
+  function refreshInputUI() {
+    show($('#dCamRow'), chipVal(gInput) === 'camera');
+    const st = $('#dCamStatus');
+    st.textContent = Cam.hasCalib ? '📷 ካሜራ ተስተካክሏል ✓ (ካሜራው ከተንቀሳቀሰ እንደገና አስተካክሉ)' : '📷 መጀመሪያ ካሜራውን አስተካክሉ';
+    st.className = 'cam-status ' + (Cam.hasCalib ? 'ok' : 'no');
+  }
+  function enter() {
+    resize(); readOpts(); state = 'setup'; dinos = []; fx = []; parts = []; spawnAt = [];
+    fillEggs();
+    const s = eggR() * 2.15;
+    [[0.3, 0, 1], [0.66, 3, -1]].forEach(([x, pi, dir], i) => { const d = newDino(W * x, H * 0.94, PAL[pi], TYPES[i]); d.state = 'idle'; d.idleUntil = now + 800 + i * 900; d.say = ''; d.dir = dir; d.hat = i === 0; d.s = s; dinos.push(d); });
+    show(setupEl, true); show(endEl, false); show(pauseEl, false);
+    $('#dScore').textContent = '0'; $('#dTime').textContent = opts.time ? fmt(opts.time) : '∞'; $('#dTimePill').classList.remove('warn');
+    refreshInputUI(); last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+  }
+
+  cv.addEventListener('pointerdown', ev => {
+    if (state !== 'play') return;
+    const x = ev.clientX * dpr, y = ev.clientY * dpr;
+    for (const e of eggs.slice().sort((a, b) => b.y - a.y)) {
+      const dx = (x - e.x) / (e.r * 1.15), dy = (y - e.y) / (e.h * 1.12);
+      if (dx * dx + dy * dy <= 1) { hitEgg(e); return; }
+    }
+    for (const d of dinos) {
+      const s = d.s * depthK(d.y);
+      if (d.state !== 'born' && Math.abs(x - d.x) < s * 0.5 && y < d.y && y > d.y - s) {
+        d.jumpT = now; d.say = pick(['ሃይ! 😄', 'ራውር! 🦖', 'ሂሂ! 😆']); d.sayUntil = now + 1300; Sound.init(); Sound.rawr(); return;
+      }
+    }
+  });
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+  chipGroup(gCount, () => { if (state === 'setup') { readOpts(); fillEggs(); } });
+  chipGroup(gHits); chipGroup(gTime); chipGroup(gInput, refreshInputUI);
+  $('#dStart').onclick = start; $('#dAgain').onclick = start;
+  $('#dSettings').onclick = () => enter();
+  $('#dPauseBtn').onclick = togglePause; $('#dResume').onclick = togglePause;
+  $('#dStop').onclick = endGame;
+  $('#dCalibBtn').onclick = () => { enterFs(); Calib.ret = 'dino'; App.show('calib'); };
+
+  return {
+    enter,
+    leave() { cancelAnimationFrame(raf); raf = 0; state = 'off'; },
+    resize() {
+      const [kx, ky] = resize();
+      if (state === 'off') return;
+      const old = eggs; eggs = [];
+      for (const e of old) { const n = placeEgg(); n.hits = e.hits; n.born = now - 1000; eggs.push(n); }
+      const s = eggR() * 2.15;
+      for (const d of dinos) { d.x *= kx; d.y *= ky; d.tx *= kx; d.ty *= ky; d.s = s; }
+      fx = []; parts = [];
+    },
+    key(e) {
+      const k = e.key;
+      if (k === ' ' || k === 'p' || k === 'P') { if (state === 'play' || state === 'paused') { togglePause(); return true; } }
+      if (k === 'Enter' || k === ' ') { if (state === 'setup' || state === 'end') { start(); return true; } if (state === 'paused') { togglePause(); return true; } }
+    }
+  };
+})();
+
+/* =========================================================
+   App shell
+   ========================================================= */
+const Menu = {
+  enter() { }, leave() { },
+  key(e) { const m = { '1': 'balloon', '2': 'dino', '3': 'wheel', '4': 'memory' }[e.key]; if (m) { Sound.init(); App.show(m); return true; } }
+};
+const Games = { menu: Menu, balloon: Balloon, calib: Calib, wheel: Wheel, memory: Memory, dino: Dino };
+const App = {
+  cur: 'menu',
+  show(id) {
+    const prev = Games[this.cur]; if (prev && prev.leave) prev.leave();
+    $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+    this.cur = id;
+    if (id !== 'balloon' && id !== 'calib' && id !== 'dino') Cam.stop();
+    const g = Games[id]; if (g && g.enter) g.enter();
+  }
+};
+$$('[data-open]').forEach(b => b.addEventListener('click', () => { Sound.init(); Sound.tick(); App.show(b.dataset.open); }));
+$$('[data-home]').forEach(b => b.addEventListener('click', () => App.show('menu')));
+$$('[data-mute]').forEach(b => b.addEventListener('click', toggleMute));
+$$('[data-fs]').forEach(b => b.addEventListener('click', toggleFs));
+document.addEventListener('pointerdown', () => Sound.init());
+document.addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.blur(); });
+document.addEventListener('keydown', e => {
+  if (e.target.matches('textarea, input, select')) { if (e.key === 'Escape') e.target.blur(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const g = Games[App.cur];
+  if (g && g.key && g.key(e)) { e.preventDefault(); return; }
+  const k = e.key.toLowerCase();
+  if (k === 'f') { toggleFs(); e.preventDefault(); }
+  else if (k === 'm') { toggleMute(); e.preventDefault(); }
+  else if (k === 'escape' && App.cur !== 'menu') { App.show('menu'); e.preventDefault(); }
+  else if (k === ' ') e.preventDefault();
+});
+let rzT = 0;
+window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { const g = Games[App.cur]; if (g && g.resize) g.resize(); }, 120); });
+updateMuteBtns();
+</script>
+</body>
+</html>
